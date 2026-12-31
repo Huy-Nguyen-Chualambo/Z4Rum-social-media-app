@@ -12,7 +12,7 @@ const subscribeNever = () => () => {};
 
 function Waiting({ text }: { text: string }) {
   return (
-    <main className="flex h-dvh items-center justify-center bg-[#101010] text-sm text-[#a3a3a3]">
+    <main className="flex h-dvh items-center justify-center bg-ink text-sm text-muted">
       {text}
     </main>
   );

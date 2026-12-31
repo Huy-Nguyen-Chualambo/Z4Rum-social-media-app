@@ -46,7 +46,7 @@ export default function ChatComposer({
   };
 
   return (
-    <div className="chat-input-row shrink-0 border-t border-[#303030] bg-[#141414]/80  px-3 sm:px-4 py-3">
+    <div className="chat-input-row shrink-0 px-3 sm:px-4 py-3">
       <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}
@@ -62,13 +62,13 @@ export default function ChatComposer({
           maxLength={4000}
           disabled={disabled}
           placeholder={`Nói gì với ${characterName}…`}
-          className="min-w-0 flex-1 bg-[#141414] border border-[#303030] rounded-sm px-4 py-3 text-[#ededed] placeholder:text-[#858585] outline-none focus:border-[#3B82F6]/60 resize-none leading-relaxed text-[15px] transition-colors disabled:opacity-50"
+          className="min-w-0 flex-1 bg-raised rounded-[24px] px-5 py-3 text-fg placeholder:text-faint outline-none focus:ring-2 focus:ring-violet resize-none leading-relaxed text-[15px] transition-colors disabled:opacity-50"
         />
 
         {streaming ? (
           <button
             onClick={onStop}
-            className="shrink-0 w-12 h-12 rounded-sm border border-[#303030] text-[#a3a3a3] hover:text-white hover:bg-[#292929] flex items-center justify-center transition-colors"
+            className="shrink-0 w-12 h-12 rounded-full border border-line text-muted hover:text-white hover:bg-raised flex items-center justify-center transition-colors"
             aria-label="Dừng"
             title="Dừng trả lời"
           >
@@ -78,7 +78,7 @@ export default function ChatComposer({
           <button
             onClick={submit}
             disabled={!draft.trim() || disabled}
-            className="shrink-0 w-12 h-12 rounded-sm bg-blue-500 text-white flex items-center justify-center  transition-all active:scale-95 disabled:opacity-35 "
+            className="shrink-0 w-12 h-12 rounded-full bg-brand text-white flex items-center justify-center  transition-all active:scale-95 disabled:opacity-35 "
             aria-label="Gửi"
           >
             {disabled ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
@@ -86,7 +86,7 @@ export default function ChatComposer({
         )}
       </div>
 
-      <p className="text-[#858585] text-[11px] mt-1.5 ml-1 hidden sm:block">
+      <p className="text-faint text-[11px] mt-1.5 ml-1 hidden sm:block">
         Enter để gửi · Shift+Enter để xuống dòng · viết hành động trong *dấu sao*
       </p>
     </div>

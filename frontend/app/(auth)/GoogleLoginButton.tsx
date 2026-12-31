@@ -85,5 +85,5 @@ export function GoogleLoginButton({ text = "signin_with", onCredential, onError 
     );
   }
 
-  return <div ref={buttonRef} className="min-h-10 w-full overflow-hidden rounded-lg" />;
+  return <div ref={buttonRef} className="min-h-10 w-full overflow-hidden rounded-xl" />;
 }

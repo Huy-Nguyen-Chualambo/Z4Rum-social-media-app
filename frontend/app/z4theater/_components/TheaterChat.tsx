@@ -29,14 +29,14 @@ export default function TheaterChat({
   return (
     <section
       aria-label="Trò chuyện"
-      className="flex min-h-0 min-w-0 flex-col border-t border-[#292929] bg-[#141414] p-2.5 lg:border-l lg:border-t-0 [@media(max-height:500px)]:border-l [@media(max-height:500px)]:border-t-0"
+      className="flex min-h-0 min-w-0 flex-col border-t border-line bg-surface p-2.5 lg:border-l lg:border-t-0 [@media(max-height:500px)]:border-l [@media(max-height:500px)]:border-t-0"
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold">Trò chuyện trong phòng</h2>
         <button
           aria-label="Đóng trò chuyện"
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-sm hover:bg-[#292929]"
+          className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-raised"
         >
           <X size={16} />
         </button>
@@ -49,9 +49,9 @@ export default function TheaterChat({
       >
         {messages.length ? (
           messages.map((m) => (
-            <p key={m.id} className="break-words py-0.5">
+            <p key={m.id} className={`message-in my-0.5 w-fit max-w-full break-words rounded-[16px] rounded-bl-[4px] px-3 py-1.5 ${m.from === self ? "bg-brand/25" : "bg-raised"}`}>
               <span
-                className={`font-semibold ${m.from === self ? "text-blue-400" : "text-[#dedede]"}`}
+                className={`font-semibold ${m.from === self ? "text-sky" : "text-fg"}`}
               >
                 {m.username}:{" "}
               </span>
@@ -59,7 +59,7 @@ export default function TheaterChat({
             </p>
           ))
         ) : (
-          <p className="text-[#858585]">
+          <p className="text-faint">
             {onLogin
               ? "Đăng nhập để trò chuyện cùng cả phòng."
               : alone
@@ -71,7 +71,7 @@ export default function TheaterChat({
       {onLogin ? (
         <button
           onClick={onLogin}
-          className="h-10 shrink-0 rounded-sm bg-blue-500 px-3 text-sm font-semibold text-white"
+          className="h-11 shrink-0 rounded-full bg-brand px-3 text-sm font-semibold text-white"
         >
           Đăng nhập để trò chuyện
         </button>
@@ -89,11 +89,11 @@ export default function TheaterChat({
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="Nhắn cho cả phòng…"
-            className="h-10 min-w-0 flex-1 rounded-sm border border-[#303030] bg-[#101010] px-3 text-base placeholder:text-[#858585] focus:border-blue-500 md:text-sm"
+            className="h-11 min-w-0 flex-1 rounded-full bg-raised px-4 outline-none focus:ring-2 focus:ring-sky text-base placeholder:text-faint md:text-sm"
           />
           <button
             disabled={!canSend || !text.trim()}
-            className="h-10 rounded-sm bg-blue-500 px-3 text-sm font-semibold text-white disabled:opacity-40"
+            className="h-11 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-40"
           >
             Gửi
           </button>

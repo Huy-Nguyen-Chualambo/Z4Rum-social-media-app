@@ -1,6 +1,7 @@
 "use client";
 import { use, useCallback, useState } from "react";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useToast } from "@/lib/ui/toast";
@@ -55,8 +56,8 @@ export default function RegisterPage({
   }, [push]);
 
   return (
-    <div className="bg-[#141414] border border-[#303030] rounded-sm p-6">
-      <h1 className="text-white text-2xl font-semibold mb-4">Tạo tài khoản</h1>
+    <div className="bubble bubble-in bg-surface p-5 sm:p-7">
+      <h1 className="mb-5 font-display text-3xl">Tạo tài khoản</h1>
       <form
         className="space-y-3"
         onSubmit={async (e) => {
@@ -92,47 +93,40 @@ export default function RegisterPage({
           }
         }}
       >
-        <input className="w-full bg-transparent border border-[#303030] rounded-lg px-3 py-2 text-[#dedede] placeholder:text-[#858585]" placeholder="Tên người dùng" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <input className="w-full bg-transparent border border-[#303030] rounded-lg px-3 py-2 text-[#dedede] placeholder:text-[#858585]" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="w-full bg-transparent border border-[#303030] rounded-lg px-3 py-2 text-[#dedede] placeholder:text-[#858585]" type="password" placeholder="Mật khẩu" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <input className="w-full bg-transparent border border-[#303030] rounded-lg px-3 py-2 text-[#dedede] placeholder:text-[#858585]" type="password" placeholder="Nhập lại mật khẩu" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-        <div className="flex items-center gap-6 text-[#dedede]">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="radio" name="gender" checked={gender === "male"} onChange={() => setGender("male")} /> Nam
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="radio" name="gender" checked={gender === "female"} onChange={() => setGender("female")} /> Nữ
-          </label>
-        </div>
-        <button type="submit" className="w-full py-2 rounded-lg bg-blue-500 text-white font-semibold">Đăng ký</button>
+        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" placeholder="Tên người dùng" aria-label="Tên người dùng" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" placeholder="Email" aria-label="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+        <fieldset>
+          <legend className="sr-only">Giới tính</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {([["male", "Nam"], ["female", "Nữ"]] as const).map(([value, name]) => (
+              <label key={value} className={`flex h-12 cursor-pointer items-center justify-center rounded-[18px] text-sm font-bold has-focus-visible:ring-2 has-focus-visible:ring-sky ${gender === value ? "bg-sky text-ink" : "bg-raised"}`}>
+                <input type="radio" name="gender" checked={gender === value} onChange={() => setGender(value)} className="sr-only" />{name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {error && <p role="alert" className="message-in rounded-[16px] bg-danger-bg px-4 py-3 text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" disabled={isLoading} className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-brand font-extrabold text-white hover:bg-brand-strong disabled:opacity-70">
+          {isLoading && <Loader2 size={18} className="animate-spin" />}{isLoading ? "Đang tạo tài khoản…" : "Đăng ký"}
+        </button>
       </form>
-      <div className="my-4 flex items-center gap-3 text-xs uppercase text-[#969696]">
-        <div className="h-px flex-1 bg-[#303030]" />
+      <div className="my-4 flex items-center gap-3 text-sm text-faint">
+        <div className="h-px flex-1 bg-line" />
         hoặc
-        <div className="h-px flex-1 bg-[#303030]" />
+        <div className="h-px flex-1 bg-line" />
       </div>
       <GoogleLoginButton text="signup_with" onCredential={handleGoogleCredential} onError={handleGoogleError} />
-      {error && <div className="mt-3 text-sm text-red-400">{error}</div>}
-      <p className="mt-4 text-sm text-[#a3a3a3]">
+      <p className="mt-4 text-sm text-muted">
         Đã có tài khoản?{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="text-[#3B82F6] hover:underline">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-bold text-sky hover:underline">
           Đăng nhập ngay
         </Link>
       </p>
-      <Link href="/" className="text-[#a3a3a3] hover:text-white underline transition-colors duration-300 flex items-center gap-2">
+      <Link href="/" className="mt-1 inline-flex min-h-11 items-center text-sm text-muted hover:text-white">
         Quay về trang chính
       </Link>
-
-      {/* Loading Overlay */}
-      {isLoading && (
-        <div className="fixed inset-0 bg-black/60  z-[999] flex flex-col items-center justify-center">
-          <div className="bg-[#141414] border border-[#303030] p-8 rounded-sm  flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-[#3B82F6] border-t-transparent rounded-full animate-spin"></div>
-            <div className="text-white font-medium text-lg animate-pulse">Đang thiết lập tài khoản...</div>
-            <p className="text-[#969696] text-sm italic">&quot;Chờ xíu nhé, sắp xong then!&quot;</p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

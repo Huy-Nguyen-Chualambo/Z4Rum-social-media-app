@@ -1,67 +1,53 @@
 "use client";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Home, Search, MessageCircle, Heart, User, Plus, Vote, Sparkles, Menu, LogIn, Clapperboard } from "lucide-react";
-import { useSyncExternalStore, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { Plus } from "lucide-react";
 import { useAuthStore } from "@/lib/store/useAuthStore";
+import { useMatchStore } from "@/lib/store/useMatchStore";
 import { useZ4chatStore } from "@/lib/store/useZ4chatStore";
+import { snappy } from "@/lib/ui/motion";
+import { accentBg, sections, type Section } from "@/lib/ui/sections";
 import PostModal from "./PostModal";
 
-const subscribe = () => () => {};
-const items = [
-  { name: "Trang chủ", icon: Home, href: "/home" },
-  { name: "Z4chat", icon: Sparkles, href: "/z4chat" },
-  { name: "Z4theater", icon: Clapperboard, href: "/z4theater" },
-  { name: "Chat lạ", icon: Heart, href: "/match" },
-];
-const moreItems = [
-  { name: "Tin nhắn", icon: MessageCircle, href: "/messages" },
-  { name: "Tìm kiếm", icon: Search, href: "/explore" },
-  { name: "Bình chọn – Thảo luận", icon: Vote, href: "/vote" },
-  { name: "Hồ sơ của tôi", icon: User, href: "/profile" },
-];
+const never = () => () => {};
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { token } = useAuthStore();
   const unread = useZ4chatStore((state) => state.unreadTotal);
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const moreActive = moreItems.some((item) => pathname.startsWith(item.href));
+  const strangerUnread = useMatchStore((state) => state.unread);
+  const mounted = useSyncExternalStore(never, () => true, () => false);
+  const [posting, setPosting] = useState(false);
+
+  const tab = ({ short, icon: Icon, href, accent }: Section) => {
+    const active = pathname.startsWith(href);
+    const badge = !mounted ? 0 : href === "/z4chat" ? unread : href === "/match" ? strangerUnread : 0;
+    return (
+      <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${active ? "text-ink" : "text-muted"}`}>
+        {active && <motion.span layoutId="dock-pill" transition={snappy} className={`absolute inset-0 rounded-[20px] ${accentBg[accent]}`} />}
+        <Icon size={21} className="relative" /><span className="relative">{short}</span>
+        {badge > 0 && (
+          <span aria-label={`${badge} tin chưa đọc`} className="pop-in absolute right-1.5 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-pink px-1 text-[11px] text-ink ring-2 ring-raised">{badge > 9 ? "9+" : badge}</span>
+        )}
+      </Link>
+    );
+  };
 
   return (
     <>
-      <nav aria-label="Điều hướng chính" className="mobile-nav fixed bottom-0 inset-x-0 z-40 border-t border-neutral-800 bg-[#101010] md:hidden">
-        <div className="grid h-16 grid-cols-5">
-          {items.map(({ name, icon: Icon, href }) => {
-            const active = pathname.startsWith(href);
-            return (
-              <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex min-w-0 flex-col items-center justify-center gap-1 text-[10px] ${active ? "text-blue-500" : "text-neutral-400"}`}>
-                <Icon size={21} /><span>{name}</span>
-                {href === "/z4chat" && mounted && unread > 0 && (
-                  <span aria-label={`${unread} tin Z4chat chưa đọc`} className="absolute right-2 top-1 min-w-4 rounded-full bg-blue-500 px-1 text-center text-[10px] text-white">{unread > 9 ? "9+" : unread}</span>
-                )}
-              </Link>
-            );
-          })}
-          <details key={pathname} className="group relative">
-            <summary className={`relative flex h-16 cursor-pointer list-none flex-col items-center justify-center gap-1 text-[10px] [&::-webkit-details-marker]:hidden ${moreActive ? "text-blue-500" : "text-neutral-400"}`}>
-              <Menu size={21} /><span>Thêm</span>
-            </summary>
-            <div className="absolute bottom-full right-2 mb-2 w-64 max-w-[calc(100vw-16px)] border border-neutral-700 bg-[#181818] p-2">
-              {moreItems.map(({ name, icon: Icon, href }) => (
-                <Link key={href} href={href} onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")} aria-current={pathname.startsWith(href) ? "page" : undefined} className="flex min-h-12 items-center gap-3 px-3 text-sm hover:bg-neutral-800">
-                  <Icon size={18} />{name}
-                </Link>
-              ))}
-              {mounted && token ? (
-                <button onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setIsPostModalOpen(true); }} className="flex min-h-12 w-full items-center gap-3 border-t border-neutral-700 px-3 text-sm text-blue-500"><Plus size={18} />Đăng bài viết</button>
-              ) : <Link href="/login" className="flex min-h-12 items-center gap-3 border-t border-neutral-700 px-3 text-sm text-blue-500"><LogIn size={18} />Đăng nhập</Link>}
-            </div>
-          </details>
-        </div>
+      <nav aria-label="Điều hướng nhanh" className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 mx-auto grid h-[68px] max-w-md grid-cols-5 rounded-[26px] bg-raised p-1.5 shadow-2xl shadow-black/60 md:hidden">
+        {tab(sections.home)}
+        {tab(sections.z4chat)}
+        <button type="button" aria-label="Đăng bài" onClick={() => (token ? setPosting(true) : router.push("/login"))} className="mx-auto flex h-14 w-14 items-center justify-center rounded-[20px] rounded-bl-md bg-brand text-white">
+          <Plus size={27} strokeWidth={2.75} />
+        </button>
+        {tab(sections.theater)}
+        {tab(sections.match)}
       </nav>
-      <PostModal isOpen={isPostModalOpen} onClose={() => setIsPostModalOpen(false)} />
+      <PostModal isOpen={posting} onClose={() => setPosting(false)} />
     </>
   );
 }

@@ -32,7 +32,7 @@ import TheaterDialog from "./TheaterDialog";
 import { usePickMovie } from "./usePickMovie";
 
 const primary =
-  "min-h-10 rounded-sm bg-blue-500 px-3 text-sm font-semibold text-white";
+  "min-h-11 rounded-full bg-brand px-4 text-sm font-bold text-white hover:bg-brand-strong";
 type Own = { movie: Movie; pick: EpisodePick };
 const REMEMBER_EVERY_MS = 5_000;
 
@@ -207,10 +207,10 @@ export default function TheaterScreen({
 
   if (room.missing)
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#101010] p-6 text-center text-[#ededed]">
-        <Clapperboard size={32} className="text-[#858585]" />
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-ink p-6 text-center text-fg">
+        <Clapperboard size={32} className="text-faint" />
         <h1 className="text-xl font-bold">Phòng này đã đóng</h1>
-        <p className="max-w-sm text-sm text-[#a3a3a3]">
+        <p className="max-w-sm text-sm text-muted">
           Phòng tự đóng khi không còn ai xem. Bạn có thể mở phòng mới và gửi lại
           link cho bạn bè.
         </p>
@@ -221,13 +221,13 @@ export default function TheaterScreen({
     );
 
   return (
-    <main className="flex h-dvh flex-col bg-[#101010] font-sans text-[#ededed]">
-      <header className="flex shrink-0 items-center gap-2 border-b border-[#292929] px-2 py-1.5 [@media(max-height:500px)]:py-0.5">
+    <main className="flex h-dvh flex-col bg-ink font-sans text-fg">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line px-2 py-1.5 [@media(max-height:500px)]:py-0.5">
         <Link
           href="/z4theater"
           aria-label={solo ? "Về danh sách phim" : "Rời phòng"}
           title={solo ? "Về danh sách phim" : "Rời phòng"}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm hover:bg-[#292929]"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-raised"
         >
           <ArrowLeft size={18} />
         </Link>
@@ -237,7 +237,7 @@ export default function TheaterScreen({
             {pick ? ` · ${episodeTitle(pick.episode.name)}` : ""}
           </h1>
           <p
-            className="truncate text-[11px] leading-tight text-[#969696]"
+            className="truncate text-[11px] leading-tight text-faint"
             title={members.map((m) => m.username).join(", ")}
           >
             {solo
@@ -295,12 +295,12 @@ export default function TheaterScreen({
               />
             )
           ) : (
-            <div className="flex aspect-video max-h-[calc(100dvh-52px)] w-full items-center justify-center bg-black px-4 text-center text-sm text-[#a3a3a3]">
+            <div className="flex aspect-video max-h-[calc(100dvh-52px)] w-full items-center justify-center bg-black px-4 text-center text-sm text-muted">
               {failed ? (
                 <span>
                   Không tải được phim.{" "}
                   <button
-                    className="font-semibold text-blue-400 underline"
+                    className="font-semibold text-sky underline"
                     onClick={() => setAttempt(attempt + 1)}
                   >
                     Thử lại
@@ -315,7 +315,7 @@ export default function TheaterScreen({
             {(room.problem || notice || invite) && pick && (
               <p
                 role="status"
-                className="mb-2 break-words rounded-sm border border-[#303030] bg-[#181818] px-3 py-2 text-sm text-[#dedede]"
+                className="mb-2 break-words rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg"
               >
                 {room.problem || notice || invite}
               </p>
@@ -386,7 +386,7 @@ export default function TheaterScreen({
                 </a>
               )}
             </div>
-            <p className="mt-2 text-xs text-[#969696]">
+            <p className="mt-2 text-xs text-faint">
               {!pick
                 ? ""
                 : solo
@@ -429,7 +429,7 @@ export default function TheaterScreen({
           onClose={() => setChanging(false)}
         >
           {chooser.notice && (
-            <p role="alert" className="mb-3 text-sm text-[#dedede]">
+            <p role="alert" className="mb-3 text-sm text-fg">
               {chooser.notice}
             </p>
           )}

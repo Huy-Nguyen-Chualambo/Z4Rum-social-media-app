@@ -4,40 +4,50 @@ import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useSocketStore } from "@/lib/store/useSocketStore";
 import { useMatchStore } from "@/lib/store/useMatchStore";
 import RequireAuth from "../_components/RequireAuth";
-import { Search, X, Send, Loader2, Users, Heart } from "lucide-react";
+import Avatar from "../_components/Avatar";
+import { ChatInput, MessageBubble } from "../_components/ChatParts";
+import PageBubble from "../_components/PageBubble";
+import { AnimatePresence, motion } from "framer-motion";
+import { Heart, Search, Users, VenetianMask, X } from "lucide-react";
+import { snappy, soft } from "@/lib/ui/motion";
+import { sections } from "@/lib/ui/sections";
 import { useToast } from "@/lib/ui/toast";
 
-const formatTime = (iso: string) => {
-  try {
-    return new Date(iso).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "";
-  }
-};
+const modes = [
+  { id: "normal", title: "Ai cũng được", hint: "Ghép cả nam và nữ", icon: Users },
+  { id: "opposite", title: "Khác giới", hint: "Chỉ ghép khác giới", icon: Heart },
+] as const;
+const openers = ["Hello, bạn ở đâu á?", "Đang nghe bài gì đó?", "Kể mình nghe một chuyện vui đi"];
+const crowd = [
+  { color: "bg-sun", position: "left-1 top-8" },
+  { color: "bg-mint", position: "right-2 top-3" },
+  { color: "bg-violet", position: "bottom-5 right-4" },
+  { color: "bg-orange", position: "bottom-9 left-3" },
+];
 
 export default function MatchPage() {
-  const { token, user } = useAuthStore();
-  const { socket, connect, disconnect } = useSocketStore();
+  const { user } = useAuthStore();
+  const { socket } = useSocketStore();
   const finding = useMatchStore((state) => state.finding);
   const sessionId = useMatchStore((state) => state.sessionId);
   const messages = useMatchStore((state) => state.messages);
   const startFinding = useMatchStore((state) => state.startFinding);
-  const setFound = useMatchStore((state) => state.setFound);
-  const addMessage = useMatchStore((state) => state.addMessage);
   const endSession = useMatchStore((state) => state.endSession);
   const { push } = useToast();
   const [selectedMode, setSelectedMode] = useState<"normal" | "opposite">("normal");
   const [messageInput, setMessageInput] = useState("");
-  const [sending, setSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const shouldAutoScrollRef = useRef(true);
   const lastMessageCountRef = useRef(0);
 
-  useEffect(() => {
-    if (token) connect(token);
-    return () => disconnect();
-  }, [token, connect, disconnect]);
+  // The socket belongs to the whole app and outlives this page, so leaving
+  // mid-search has to give up the place in the queue itself.
+  useEffect(() => () => {
+    if (!useMatchStore.getState().finding) return;
+    useSocketStore.getState().socket?.emit("match:leave");
+    useMatchStore.getState().endSession();
+  }, []);
 
   // Check if user is near bottom of chat
   const isNearBottom = () => {
@@ -51,7 +61,7 @@ export default function MatchPage() {
   const scrollToBottom = (force = false) => {
     if (force || shouldAutoScrollRef.current) {
       setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }, 100);
     }
   };
@@ -69,78 +79,24 @@ export default function MatchPage() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [sessionId]);
 
+  // Messages arrive through MatchListener; here we only follow them.
   useEffect(() => {
-    if (!socket) return;
+    const isNew = messages.length > lastMessageCountRef.current;
+    lastMessageCountRef.current = messages.length;
+    if (isNew) scrollToBottom(messages[messages.length - 1].senderId === user?.id);
+  }, [messages, user?.id]);
 
-    const onFound = (payload: any) => {
-      setFound(payload.sessionId, payload.peer);
-      push("Đã tìm thấy người để chat!", "success");
-      shouldAutoScrollRef.current = true;
-      setTimeout(() => scrollToBottom(true), 100);
-    };
-
-    const onMessage = (payload: any) => {
-      // Check if message already exists to avoid duplicates
-      const messageId = payload.id || `${payload.from}-${payload.createdAt || Date.now()}`;
-      const isMyMessage = payload.from === user?.id;
-
-      addMessage({
-        id: messageId,
-        content: payload.content,
-        senderId: payload.from,
-        createdAt: payload.createdAt || new Date().toISOString(),
-      });
-
-      // Auto scroll if it's my message or if user is near bottom
-      if (isMyMessage) {
-        shouldAutoScrollRef.current = true;
-        scrollToBottom(true);
-      } else {
-        // Only scroll if user is already near bottom
-        scrollToBottom(false);
-      }
-    };
-
-    const onEnded = () => {
-      endSession();
-      push("Cuộc trò chuyện đã kết thúc", "info");
-    };
-
-    const onError = (payload: any) => {
-      push(payload.message || "Có lỗi xảy ra", "error");
-      endSession();
-    };
-
-    socket.on("match:found", onFound);
-    socket.on("message:receive", onMessage);
-    socket.on("session:ended", onEnded);
-    socket.on("error", onError);
-
-    return () => {
-      socket.off("match:found", onFound);
-      socket.off("message:receive", onMessage);
-      socket.off("session:ended", onEnded);
-      socket.off("error", onError);
-    };
-  }, [socket, setFound, addMessage, endSession, push, user]);
-
-  // Initial scroll when messages first load
   useEffect(() => {
-    if (messages.length > 0 && messages.length !== lastMessageCountRef.current) {
-      const isNewMessage = messages.length > lastMessageCountRef.current;
-      lastMessageCountRef.current = messages.length;
-
-      if (isNewMessage) {
-        // Only scroll if it's a new message and user is near bottom
-        scrollToBottom(false);
-      }
-    }
-  }, [messages.length]);
+    const { setViewing } = useMatchStore.getState();
+    setViewing(true);
+    return () => setViewing(false);
+  }, []);
 
   const handleStartFinding = () => {
     if (!socket || !user) return;
     startFinding(selectedMode);
-    socket.emit("match:join", { mode: selectedMode });
+    // Offline, MatchListener joins once the connection is back.
+    if (socket.connected) socket.emit("match:join", { mode: selectedMode });
   };
 
   const handleStopFinding = () => {
@@ -157,184 +113,93 @@ export default function MatchPage() {
 
   const handleSendMessage = async () => {
     const text = messageInput.trim();
-    if (!text || !socket || !sessionId || !user || sending) return;
+    if (!text || !socket || !sessionId || !user) return;
 
-    setSending(true);
-    try {
-      // Force scroll when sending message
-      shouldAutoScrollRef.current = true;
-      socket.emit("message:send", {
-        sessionId,
-        from: user.id,
-        content: text,
-      });
-      // Don't add optimistically - wait for server response to avoid duplicates
-      setMessageInput("");
-    } catch (error: any) {
-      push(error?.message || "Gửi tin nhắn thất bại", "error");
-    } finally {
-      setSending(false);
-    }
+    shouldAutoScrollRef.current = true;
+    setMessageInput("");
+    const before = new Set(useMatchStore.getState().messages.map((message) => message.id));
+    // The message shows when the server sends it back, so what you see was stored.
+    const sent = await socket
+      .timeout(10_000)
+      .emitWithAck("message:send", { sessionId, from: user.id, content: text })
+      .then((reply: { ok: boolean }) => reply.ok)
+      // The answer can get lost although the message arrived.
+      .catch(() => useMatchStore.getState().messages.some((message) => !before.has(message.id) && message.senderId === user.id && message.content === text));
+    if (sent || useMatchStore.getState().sessionId !== sessionId) return;
+    push("Tin chưa gửi được. Kiểm tra mạng rồi gửi lại nhé.", "error");
+    setMessageInput((current) => current || text);
   };
 
-  return (
-    <div className="min-h-screen bg-[#101010] font-sans text-[#ededed]">
-      <RequireAuth />
-      <div className="w-full">
-        <div className="overflow-hidden">
-          {!sessionId ? (
-            <div className="px-5 py-5">
-                <div className="space-y-5">
-                  <div className="border-b border-neutral-800 pb-4 mb-5">
-                    <h1 className="text-white text-xl font-bold mb-2 flex items-center gap-2">
-
-                      Chat với người lạ
-                    </h1>
-                    <p className="text-[#a3a3a3] text-sm">Bảnh ghép kèo. Anh em mở lời.</p>
-                  </div>
-
-                  <div>
-                    <label className="text-white text-sm font-semibold mb-3 block">Chọn chế độ ghép đôi:</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        aria-pressed={selectedMode === "normal"}
-                        onClick={() => setSelectedMode("normal")}
-                        disabled={finding}
-                        className={`p-3 rounded-sm border transition-all ${
-                          selectedMode === "normal"
-                            ? "border-[#3B82F6] bg-[#1c1c1c] text-white"
-                            : "border-[#303030] bg-[#181818] text-[#dedede] hover:border-[#525252]"
-                        } ${finding ? "opacity-50 cursor-not-allowed" : ""}`}
-                      >
-                        <Users size={18} className="mb-2" />
-                        <div className="font-semibold">Bình thường</div>
-                        <div className="text-xs text-[#a3a3a3] mt-1">Ghép cả nam và nữ</div>
-                      </button>
-                      <button
-                        aria-pressed={selectedMode === "opposite"}
-                        onClick={() => setSelectedMode("opposite")}
-                        disabled={finding}
-                        className={`p-3 rounded-sm border transition-all ${
-                          selectedMode === "opposite"
-                            ? "border-[#3B82F6] bg-[#1c1c1c] text-white"
-                            : "border-[#303030] bg-[#181818] text-[#dedede] hover:border-[#525252]"
-                        } ${finding ? "opacity-50 cursor-not-allowed" : ""}`}
-                      >
-                        <Heart size={18} className="mb-2" />
-                        <div className="font-semibold">Khác giới</div>
-                        <div className="text-xs text-[#a3a3a3] mt-1">Chỉ ghép khác giới</div>
-                      </button>
-                    </div>
-                  </div>
-
-                  {!finding ? (
-                    <button
-                      onClick={handleStartFinding}
-                      className="w-full py-2.5 px-4 bg-blue-500 text-white font-semibold rounded-sm   transition-all flex items-center justify-center gap-2"
-                    >
-                      <Search size={20} />
-                      Bắt đầu tìm kiếm
-                    </button>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="bg-[#181818] border border-[#303030] rounded-sm p-6 text-center">
-                        <Loader2 size={32} className="animate-spin text-[#3B82F6] mx-auto mb-3" />
-                        <div className="text-white font-semibold mb-1">Đang tìm kiếm người để chat...</div>
-                        <div className="text-[#a3a3a3] text-sm">Vui lòng đợi trong giây lát</div>
-                      </div>
-                      <button
-                        onClick={handleStopFinding}
-                        className="w-full py-3 px-6 bg-[#2a0f17] text-red-300 font-semibold rounded-sm hover:bg-[#3a121c] transition-all flex items-center justify-center gap-2"
-                      >
-                        <X size={18} />
-                        Hủy tìm kiếm
-                      </button>
-                    </div>
-                  )}
-                </div>
+  if (sessionId)
+    return (
+      <div className="px-3 py-4 sm:px-5">
+        <RequireAuth />
+        <div className="mobile-chat-panel flex h-[calc(100dvh-96px)] flex-col overflow-hidden rounded-[26px] bg-surface">
+          <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="pop-in flex h-11 w-11 items-center justify-center rounded-[34%] bg-pink text-ink"><VenetianMask size={24} /></span>
+              <div><h1 className="font-bold">Người lạ</h1><p className="text-xs text-muted">Hai bên đều ẩn danh</p></div>
             </div>
-          ) : (
-            <div className="mobile-chat-panel flex flex-col h-[80dvh]">
-              {/* Header - Anonymous chat */}
-              <div className="shrink-0 px-3 sm:px-6 py-3 border-b border-[#292929] flex items-center justify-between bg-[#141414]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center  ">
-                    <span className="text-white font-bold text-lg">?</span>
-                  </div>
-                  <div>
-                    <div className="text-white font-semibold">Người lạ</div>
-                    <div className="text-[#a3a3a3] text-xs">Chat ẩn danh</div>
-                  </div>
+            <button type="button" onClick={handleEndSession} className="flex h-11 items-center gap-2 rounded-full bg-danger-bg px-4 text-sm font-bold text-danger hover:bg-danger-line"><X size={17} />Kết thúc</button>
+          </div>
+
+          <div ref={chatContainerRef} role="log" aria-label="Tin nhắn" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3">
+            {messages.length === 0 && (
+              <div className="m-auto max-w-xs text-center">
+                <p className="font-display text-xl">Hai bạn đã gặp nhau</p>
+                <p className="mb-4 mt-1 text-sm text-muted">Chưa biết nói gì? Chọn một câu.</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {openers.map((line) => <button key={line} type="button" onClick={() => setMessageInput(line)} className="min-h-11 rounded-full bg-raised px-4 text-sm font-semibold hover:bg-line">{line}</button>)}
                 </div>
-                <button
-                  onClick={handleEndSession}
-                  className="px-4 py-2 bg-[#2a0f17] text-red-300 rounded-lg hover:bg-[#3a121c] transition-colors flex items-center gap-2 text-sm font-semibold"
-                >
-                  <X size={16} />
-                  Kết thúc
-                </button>
               </div>
+            )}
+            {messages.map((msg: { id: string; content: string; senderId: string; createdAt: string }, index: number) => (
+              <MessageBubble key={msg.id} mine={msg.senderId === user?.id} content={msg.content} createdAt={msg.createdAt} followed={messages[index + 1]?.senderId === msg.senderId} />
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
 
-              {/* Messages */}
-              <div ref={chatContainerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 space-y-4 bg-[#101010]">
-                {messages.length === 0 ? (
-                  <div className="text-center text-[#969696] py-8">
-                    <p>Bắt đầu cuộc trò chuyện với người lạ...</p>
-                  </div>
-                ) : (
-                  messages.map((msg: { id: string; content: string; senderId: string; createdAt: string }) => {
-                    const isMine = msg.senderId === user?.id;
-                    return (
-                      <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                        <div className={`min-w-0 max-w-[85%] sm:max-w-[70%] ${isMine ? "order-2" : "order-1"}`}>
-                          <div
-                            className={`whitespace-pre-wrap [overflow-wrap:anywhere] px-3 py-2 rounded-sm ${
-                              isMine
-                                ? "bg-blue-500 text-white"
-                                : "bg-[#292929] text-[#dedede]"
-                            }`}
-                          >
-                            {msg.content}
-                          </div>
-                          <div className={`text-[#969696] text-xs mt-1 ${isMine ? "text-right" : "text-left"}`}>
-                            {formatTime(msg.createdAt)}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Input */}
-              <div className="chat-input-row shrink-0 px-3 py-2 border-t border-[#292929] bg-[#141414] flex items-center gap-3">
-                <input
-                  value={messageInput}
-                  onChange={(e) => setMessageInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSendMessage();
-                    }
-                  }}
-                  aria-label="Tin nhắn"
-                  placeholder="Nhập tin nhắn..."
-                  className="min-w-0 min-h-11 flex-1 bg-[#181818] border border-[#303030] rounded-sm px-4 py-2 text-[#dedede] placeholder:text-[#858585] outline-none focus:border-[#3B82F6] transition-colors"
-                  disabled={sending}
-                />
-                <button
-                  onClick={handleSendMessage}
-                  aria-label="Gửi tin nhắn"
-                  disabled={sending || !messageInput.trim()}
-                  className="min-h-11 min-w-11 shrink-0 flex items-center justify-center p-2 bg-blue-500 text-white rounded-sm   transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {sending ? <Loader2 size={20} className="animate-spin" /> : <Send size={20} />}
-                </button>
-              </div>
-            </div>
-          )}
+          <ChatInput value={messageInput} onChange={setMessageInput} onSend={handleSendMessage} />
         </div>
+      </div>
+    );
+
+  return (
+    <div className="pb-8">
+      <RequireAuth />
+      <PageBubble section={sections.match} title="Chat với người lạ">Bảnh ghép kèo. Anh em mở lời.</PageBubble>
+      <div className="px-3 sm:px-5">
+        <AnimatePresence mode="wait" initial={false}>
+          {finding ? (
+            <motion.div key="finding" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={soft} className="flex flex-col items-center rounded-[28px] bg-surface px-5 pb-8 pt-6 text-center">
+              <div aria-hidden className="relative flex h-60 w-60 items-center justify-center">
+                {[0, 1, 2].map((ring) => <span key={ring} className="absolute inset-0 rounded-full border-2 border-pink opacity-0" style={{ animation: `ripple 2.7s ${ring * 0.9}s ease-out infinite` }} />)}
+                {crowd.map(({ color, position }, index) => <span key={position} className={`absolute flex h-11 w-11 items-center justify-center rounded-[34%] font-display text-lg text-ink ${color} ${position}`} style={{ animation: `bob ${2 + index * 0.35}s ease-in-out infinite` }}>?</span>)}
+                <Avatar src={user?.avatarUrl} name={user?.username} className="relative h-20 w-20 text-3xl" />
+              </div>
+              <p role="status" className="mt-2 text-lg font-extrabold">Đang tìm người cho bạn…</p>
+              <p className="mt-1 text-sm text-muted">Giữ trang này mở nhé, có người là vào chat luôn.</p>
+              <button type="button" onClick={handleStopFinding} className="mt-6 flex h-12 items-center gap-2 rounded-full bg-raised px-6 font-bold hover:bg-line"><X size={18} />Huỷ tìm</button>
+            </motion.div>
+          ) : (
+            <motion.div key="choose" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={soft}>
+              <h2 className="mb-3 font-extrabold">Bạn muốn gặp ai?</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {modes.map(({ id, title, hint, icon: Icon }) => {
+                  const active = selectedMode === id;
+                  return (
+                    <button key={id} type="button" aria-pressed={active} onClick={() => setSelectedMode(id)} className={`relative flex min-h-36 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-left ${active ? "text-ink" : "bg-surface hover:bg-raised"}`}>
+                      {active && <motion.span layoutId="match-mode" transition={snappy} className="absolute inset-0 rounded-[26px] bg-pink" />}
+                      <Icon size={30} className={`relative transition-transform duration-300 ${active ? "-rotate-12 scale-110" : "text-pink"}`} />
+                      <span className="relative"><span className="block font-extrabold">{title}</span><span className={`mt-0.5 block text-sm ${active ? "" : "text-muted"}`}>{hint}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" onClick={handleStartFinding} disabled={!socket || !user} className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-base font-extrabold text-white hover:bg-brand-strong disabled:opacity-50"><Search size={20} />{socket && user ? "Tìm người để chat" : "Đang kết nối…"}</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

@@ -1,835 +1,293 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { Camera, Loader2, LogOut, MessageCircle, Pencil } from "lucide-react";
+import Avatar from "@/app/_components/Avatar";
+import ConfirmSheet from "@/app/_components/ConfirmSheet";
+import PostCard, { PostSkeleton } from "@/app/_components/PostCard";
+import PostSheet from "@/app/_components/PostComments";
+import RequireAuth from "@/app/_components/RequireAuth";
+import Sheet from "@/app/_components/Sheet";
+import { postApi, type PostItem } from "@/lib/api/postApi";
 import { userApi } from "@/lib/api/userApi";
-import { postApi } from "@/lib/api/postApi";
-import { useToast } from "@/lib/ui/toast";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useSocketStore } from "@/lib/store/useSocketStore";
-import { Image as ImageIcon, Edit3, Save, X, Settings, LogOut, Trash2, Heart, MessageCircle, Send, MoreHorizontal, Share2, Link as LinkIcon } from "lucide-react";
-import RequireAuth from "@/app/_components/RequireAuth";
+import { onPostCreated } from "@/lib/ui/postEvents";
+import { useToast } from "@/lib/ui/toast";
+import { apiError } from "@/lib/utils/apiError";
+import { uploadImage } from "@/lib/utils/cloudinary";
 
-type FeedPost = {
-  id: string;
-  content: string;
-  imageUrl?: string | null;
-  createdAt: string;
-  author: { id: string; username: string; avatarUrl?: string | null };
-  _count?: { likes: number; comments: number };
-};
-
-function PostCardItem({
-  post,
-  isEditing,
-  isOwnerPost,
-  onEdit,
-  onDelete,
-  deletingPostId,
-  editPostContent,
-  setEditPostContent,
-  editPostImageUrl,
-  setEditPostImageUrl,
-  savingPost,
-  onSave,
-  onCancel,
-  onOpen,
-  currentUserId,
-  likesCount,
-  commentCount,
-  formatDateTime,
-}: {
-  post: FeedPost;
-  isEditing: boolean;
-  isOwnerPost: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
-  deletingPostId: string | null;
-  editPostContent: string;
-  setEditPostContent: (v: string) => void;
-  editPostImageUrl: string;
-  setEditPostImageUrl: (v: string) => void;
-  savingPost: boolean;
-  onSave: () => void;
-  onCancel: () => void;
-  onOpen: () => void;
-  currentUserId?: string;
-  likesCount: number;
-  commentCount: number;
-  formatDateTime: (iso: string) => string;
-}) {
-  const [liked, setLiked] = useState(false);
-  const [localLikes, setLocalLikes] = useState(0);
-  const [liking, setLiking] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { push } = useToast();
-
-  useEffect(() => {
-    try {
-      const likedSetRaw = localStorage.getItem("z4rum_liked_posts");
-      const likedSet: string[] = likedSetRaw ? JSON.parse(likedSetRaw) : [];
-      setLiked(likedSet.includes(post.id));
-      const countsRaw = localStorage.getItem("z4rum_like_counts");
-      const counts: Record<string, number> = countsRaw ? JSON.parse(countsRaw) : {};
-      const initial = counts[post.id] ?? likesCount ?? 0;
-      setLocalLikes(initial);
-    } catch { }
-  }, [post.id, likesCount]);
-
-  const handleLike = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (liking) return;
-    setLiking(true);
-    const prevLiked = liked;
-    const prevCount = localLikes;
-    try {
-      const likedSetRaw = localStorage.getItem("z4rum_liked_posts");
-      const likedSet: string[] = likedSetRaw ? JSON.parse(likedSetRaw) : [];
-      const countsRaw = localStorage.getItem("z4rum_like_counts");
-      const counts: Record<string, number> = countsRaw ? JSON.parse(countsRaw) : {};
-
-      if (liked) {
-        const nextLikedSet = likedSet.filter((x) => x !== post.id);
-        localStorage.setItem("z4rum_liked_posts", JSON.stringify(nextLikedSet));
-        const nextCount = Math.max(0, (counts[post.id] ?? localLikes ?? 0) - 1);
-        counts[post.id] = nextCount;
-        localStorage.setItem("z4rum_like_counts", JSON.stringify(counts));
-        setLiked(false);
-        setLocalLikes(nextCount);
-      } else {
-        if (!likedSet.includes(post.id)) {
-          likedSet.push(post.id);
-          localStorage.setItem("z4rum_liked_posts", JSON.stringify(likedSet));
-        }
-        const nextCount = (counts[post.id] || localLikes || 0) + 1;
-        counts[post.id] = nextCount;
-        localStorage.setItem("z4rum_like_counts", JSON.stringify(counts));
-        setLiked(true);
-        setLocalLikes(nextCount);
-      }
-    } catch {
-      if (liked) {
-        setLiked(false);
-        setLocalLikes(Math.max(0, localLikes - 1));
-      } else {
-        setLiked(true);
-        setLocalLikes(localLikes + 1);
-      }
-    }
-
-    postApi
-      .like(post.id)
-      .then((r) => {
-        const likedFromServer = (r as any).liked;
-        if (typeof likedFromServer === "boolean") setLiked(likedFromServer);
-        setLocalLikes(r.likes);
-        try {
-          const countsRaw = localStorage.getItem("z4rum_like_counts");
-          const counts: Record<string, number> = countsRaw ? JSON.parse(countsRaw) : {};
-          counts[post.id] = r.likes;
-          localStorage.setItem("z4rum_like_counts", JSON.stringify(counts));
-        } catch { }
-      })
-      .catch(() => {
-        setLiked(prevLiked);
-        setLocalLikes(prevCount);
-        try {
-          const likedSetRaw = localStorage.getItem("z4rum_liked_posts");
-          const likedSet: string[] = likedSetRaw ? JSON.parse(likedSetRaw) : [];
-          const countsRaw = localStorage.getItem("z4rum_like_counts");
-          const counts: Record<string, number> = countsRaw ? JSON.parse(countsRaw) : {};
-          if (prevLiked) {
-            if (!likedSet.includes(post.id)) likedSet.push(post.id);
-            localStorage.setItem("z4rum_liked_posts", JSON.stringify(likedSet));
-          } else {
-            const nextLikedSet = likedSet.filter((x) => x !== post.id);
-            localStorage.setItem("z4rum_liked_posts", JSON.stringify(nextLikedSet));
-          }
-          counts[post.id] = prevCount;
-          localStorage.setItem("z4rum_like_counts", JSON.stringify(counts));
-        } catch { }
-      })
-      .finally(() => setLiking(false));
-  };
-
-  const handleCopyLink = async (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    try {
-      const url = typeof window !== "undefined" ? `${window.location.origin}/posts/${post.id}` : post.id;
-      await navigator.clipboard.writeText(url);
-      push("Đã sao chép liên kết", "success");
-    } catch {
-      push("Không thể sao chép", "error");
-    } finally {
-      setMenuOpen(false);
-    }
-  };
-
-  const handleShare = async (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    try {
-      const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/posts/${post.id}` : "";
-      if (navigator.share) {
-        await navigator.share({ title: "Chia sẻ bài viết", text: post.content, url: shareUrl });
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        push("Đã sao chép liên kết để chia sẻ", "success");
-      }
-    } catch {
-    } finally {
-      setMenuOpen(false);
-    }
-  };
-
-  const isOwner = currentUserId && post.author.id === currentUserId;
-
-  return (
-    <article className="timeline-post relative">
-      <header className="flex items-center gap-3 mb-3 sm:mb-4 relative">
-        <Link href={`/users/${post.author.id}`}>
-          <img src={post.author.avatarUrl || "https://avatars.githubusercontent.com/u/0?v=4"} alt="avatar" className="w-12 h-12 rounded-full object-cover  " />
-        </Link>
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <Link href={`/users/${post.author.id}`} className="text-white font-semibold text-sm hover:underline cursor-pointer">
-              {post.author.username}
-            </Link>
-            <span className="text-[#969696] text-xs">·</span>
-            <span className="text-[#969696] text-xs">{formatDateTime(post.createdAt)}</span>
-          </div>
-        </div>
-        {isOwnerPost && !isEditing && (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-              className="p-2 text-[#3B82F6] hover:bg-[#292929] rounded-lg transition-colors"
-              title="Sửa bài viết"
-            >
-              <Edit3 size={16} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              disabled={deletingPostId === post.id}
-              className="p-2 text-red-400 hover:bg-[#2a0f17] rounded-lg transition-colors disabled:opacity-50"
-              title="Xóa bài viết"
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        )}
-        {!isEditing && (
-          <button onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }} className="text-[#969696] hover:text-white hover:bg-[#292929] p-2 rounded-lg transition-colors">
-            <MoreHorizontal size={18} />
-          </button>
-        )}
-        {menuOpen && (
-          <div className="absolute right-2 top-10 bg-[#1c1c1c] border border-[#303030] rounded-lg  z-10 w-44">
-            <button onClick={(e) => handleCopyLink(e)} className="w-full flex items-center gap-2 px-3 py-2 text-left text-[#dedede] hover:bg-[#1c1c1c]">
-              <LinkIcon size={16} /> Sao chép liên kết
-            </button>
-            <button onClick={(e) => handleShare(e)} className="w-full flex items-center gap-2 px-3 py-2 text-left text-[#dedede] hover:bg-[#1c1c1c]">
-              <Share2 size={16} /> Chia sẻ
-            </button>
-            {isOwner && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete();
-                  setMenuOpen(false);
-                }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-left text-red-400 hover:bg-[#2a0f17]"
-              >
-                <Trash2 size={16} /> Xoá bài viết
-              </button>
-            )}
-          </div>
-        )}
-      </header>
-
-      {isEditing ? (
-        <div className="space-y-3">
-          <textarea
-            value={editPostContent}
-            onChange={(e) => setEditPostContent(e.target.value)}
-            placeholder="Nội dung bài viết"
-            className="w-full bg-transparent outline-none text-[#dedede] placeholder:text-[#858585] border border-[#303030] rounded-lg p-3 min-h-[100px] resize-none"
-          />
-          <input
-            value={editPostImageUrl}
-            onChange={(e) => setEditPostImageUrl(e.target.value)}
-            placeholder="Image URL (tuỳ chọn)"
-            className="w-full bg-transparent outline-none text-[#dedede] placeholder:text-[#858585] border border-[#303030] rounded-lg p-2"
-          />
-          {editPostImageUrl && (
-            <div className="mt-2">
-              <img src={editPostImageUrl} alt="preview" className="rounded-sm max-h-64 object-cover" />
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onSave}
-              disabled={savingPost || !editPostContent.trim()}
-              className="px-4 py-2 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-500 disabled:opacity-50 flex items-center gap-2"
-            >
-              <Save size={16} /> {savingPost ? "Đang lưu..." : "Lưu"}
-            </button>
-            <button
-              onClick={onCancel}
-              disabled={savingPost}
-              className="px-4 py-2 text-sm bg-[#2a0f17] text-red-300 rounded-lg hover:bg-[#3a121c] disabled:opacity-50 flex items-center gap-2"
-            >
-              <X size={16} /> Huỷ
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <p className="text-[#dedede] text-sm leading-relaxed mb-3 whitespace-pre-wrap">{post.content}</p>
-
-          {post.imageUrl && (
-            <div className="mb-3 sm:mb-4 rounded-sm overflow-hidden group cursor-pointer">
-              <div className="w-full aspect-square bg-black/20">
-                <img src={post.imageUrl} alt="post media" className="w-full h-full object-cover  transition-transform duration-300" />
-              </div>
-            </div>
-          )}
-
-          <footer className="flex items-center justify-between text-[#dedede] pt-3 border-t border-[#292929]">
-            <div className="flex items-center gap-5">
-              <button onClick={(e) => handleLike(e)} className={`flex items-center gap-2 hover:text-blue-500 transition-colors group ${liked ? "text-blue-500" : "text-[#dedede]"}`}>
-                <Heart size={20} className={`group-hover:scale-110 transition-transform ${liked ? "fill-current" : ""}`} />
-                <span className="text-sm font-medium">{localLikes}</span>
-              </button>
-              <button onClick={(e) => { e.stopPropagation(); onOpen(); }} className="flex items-center gap-2 hover:text-blue-500 transition-colors group">
-                <MessageCircle size={20} className="group-hover:scale-110 transition-transform" />
-                <span className="text-sm font-medium">{commentCount}</span>
-              </button>
-              <button className="flex items-center gap-2 hover:text-blue-500 transition-colors group">
-                <Send onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }} size={20} className="group-hover:scale-110 transition-transform" />
-              </button>
-            </div>
-          </footer>
-        </>
-      )}
-    </article>
-  );
-}
+type Profile = Awaited<ReturnType<typeof userApi.get>>;
+type Gender = "male" | "female";
+const PAGE = 10;
+const genderName: Record<Gender, string> = { male: "Nam", female: "Nữ" };
+const field = "w-full rounded-[18px] bg-raised px-4 py-3 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-sky";
 
 export default function UserProfilePage() {
-  const params = useParams<{ id: string }>();
-  const userId = params?.id as string;
+  const { id: userId } = useParams<{ id: string }>();
+  // A fresh page per person, so nothing carries over from the last profile.
+  return <ProfileView key={userId} userId={userId} />;
+}
+
+function ProfileView({ userId }: { userId: string }) {
   const router = useRouter();
   const { push } = useToast();
-  const { user: me, logout } = useAuthStore();
-
-  const [profile, setProfile] = useState<{ id: string; username: string; avatarUrl?: string; bio?: string } | null>(null);
-  const [loadingProfile, setLoadingProfile] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState("");
-  const [bio, setBio] = useState("");
-  const [gender, setGender] = useState<"male" | "female" | "">("");
-  const [username, setUsername] = useState("");
-
-  const [items, setItems] = useState<FeedPost[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const [editingPostId, setEditingPostId] = useState<string | null>(null);
-  const [editPostContent, setEditPostContent] = useState("");
-  const [editPostImageUrl, setEditPostImageUrl] = useState("");
-  const [savingPost, setSavingPost] = useState(false);
-  const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
-  const [selectedPost, setSelectedPost] = useState<FeedPost | null>(null);
-  const [commentsByPost, setCommentsByPost] = useState<Record<string, { id: string; content: string; createdAt: string }[]>>({});
-  const [commentDeltaByPost, setCommentDeltaByPost] = useState<Record<string, number>>({});
-  const [commentsCursorByPost, setCommentsCursorByPost] = useState<Record<string, string | null>>({});
-  const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<Record<string, boolean>>({});
-  const [modalCommentText, setModalCommentText] = useState("");
-  const [sendingComment, setSendingComment] = useState(false);
-  const commentSendLock = useRef(false);
-  const [liveLikesByPost, setLiveLikesByPost] = useState<Record<string, number>>({});
-  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const { user: me, token, logout } = useAuthStore();
   const { socket } = useSocketStore();
-
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      push("Ảnh quá lớn (chỉ hỗ trợ < 5MB)", "error");
-      return;
-    }
-
-    setIsUploadingAvatar(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "");
-    formData.append("cloud_name", process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "");
-
-    try {
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (data.secure_url) {
-        setAvatarUrl(data.secure_url);
-        push("Đã tải ảnh lên thành công!", "success");
-      } else {
-        throw new Error("Upload failed");
-      }
-    } catch (error) {
-      console.error(error);
-      push("Lỗi khi tải ảnh avatar", "error");
-    } finally {
-      setIsUploadingAvatar(false);
-    }
-  };
-
-  const formatDateTime = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-  const formatTime = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        setLoadingProfile(true);
-        const u = await userApi.get(userId);
-        if (!mounted) return;
-        setProfile(u);
-        setAvatarUrl(u.avatarUrl || "");
-        setBio(u.bio || "");
-        setGender((u as any).gender || "");
-        setUsername(u.username || "");
-      } catch (e: any) {
-        push(e?.response?.data?.error || "Không tải được hồ sơ", "error");
-      } finally {
-        if (mounted) setLoadingProfile(false);
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [userId, push]);
-
-  const load = async () => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      const res = await postApi.list({ limit: 10, cursor: cursor || undefined, authorId: userId });
-      setItems((prev) => {
-        const map = new Map<string, FeedPost>();
-        for (const p of prev) map.set(p.id, p);
-        for (const p of res.items) map.set(p.id, p);
-        return Array.from(map.values());
-      });
-      setCursor(res.nextCursor);
-    } catch (e: any) {
-      push(e?.response?.data?.error || "Tải bài viết thất bại", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    setItems([]);
-    setCursor(null);
-    // initial load
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && cursor) {
-        load();
-      }
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [cursor]);
-
   const isOwner = me?.id === userId;
 
-  const startEdit = () => {
-    setEditing(true);
-  };
-  const cancelEdit = () => {
-    setAvatarUrl(profile?.avatarUrl || "");
-    setBio(profile?.bio || "");
-    setGender((profile as any)?.gender || "");
-    setUsername(profile?.username || "");
-    setEditing(false);
-  };
-  const saveEdit = async () => {
-    if (!profile) return;
-    try {
-      const updated = await userApi.update(profile.id, {
-        username: username.trim() || undefined,
-        avatarUrl: avatarUrl.trim() || undefined,
-        bio: bio.trim(),
-        gender: gender as any
-      });
-      setProfile((prev) => (prev ? { ...prev, username: updated.username, avatarUrl: updated.avatarUrl, bio: updated.bio, gender: (updated as any).gender } : prev));
-      push("Đã cập nhật hồ sơ", "success");
-      setEditing(false);
-    } catch (e: any) {
-      push(e?.response?.data?.error || "Cập nhật thất bại", "error");
-    }
-  };
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
-  const handleLogout = () => {
-    logout();
-    router.replace("/login");
-  };
-
-  const startEditPost = (post: FeedPost) => {
-    setEditingPostId(post.id);
-    setEditPostContent(post.content);
-    setEditPostImageUrl(post.imageUrl || "");
-  };
-
-  const cancelEditPost = () => {
-    setEditingPostId(null);
-    setEditPostContent("");
-    setEditPostImageUrl("");
-  };
-
-  const savePost = async (postId: string) => {
-    if (savingPost) return;
-    setSavingPost(true);
-    try {
-      const updated = await postApi.update(postId, {
-        content: editPostContent.trim(),
-        imageUrl: editPostImageUrl.trim() || undefined,
-      });
-      setItems((prev) => prev.map((p) => (p.id === postId ? { ...p, content: updated.content, imageUrl: updated.imageUrl } : p)));
-      push("Đã cập nhật bài viết", "success");
-      cancelEditPost();
-    } catch (e: any) {
-      push(e?.response?.data?.error || "Cập nhật bài viết thất bại", "error");
-    } finally {
-      setSavingPost(false);
-    }
-  };
-
-  const handleDeletePost = async (postId: string) => {
-    if (deletingPostId) return;
-    if (!confirm("Bạn có chắc chắn muốn xóa bài viết này?")) return;
-    setDeletingPostId(postId);
-    try {
-      await postApi.remove(postId);
-      setItems((prev) => prev.filter((p) => p.id !== postId));
-      push("Đã xóa bài viết", "success");
-    } catch (e: any) {
-      push(e?.response?.data?.error || "Xóa bài viết thất bại", "error");
-    } finally {
-      setDeletingPostId(null);
-    }
-  };
-
-  const loadComments = async (postId: string, cursor?: string | null) => {
-    const loading = commentsLoadingByPost[postId];
-    if (loading) return;
-    setCommentsLoadingByPost((prev) => ({ ...prev, [postId]: true }));
-    try {
-      const res = await postApi.comments.list(postId, { limit: 20, cursor: cursor || undefined });
-      setCommentsByPost((prev) => {
-        const list = prev[postId] || [];
-        const map = new Map<string, { id: string; content: string; createdAt: string }>();
-        for (const c of [...list, ...res.items]) map.set(c.id, c as any);
-        return { ...prev, [postId]: Array.from(map.values()) };
-      });
-      setCommentsCursorByPost((prev) => ({ ...prev, [postId]: res.nextCursor }));
-    } catch (e: any) {
-      push(e?.response?.data?.error || "Tải bình luận thất bại", "error");
-    } finally {
-      setCommentsLoadingByPost((prev) => ({ ...prev, [postId]: false }));
-    }
-  };
-
-  const openPost = (post: FeedPost) => {
-    setSelectedPost(post);
-    setModalCommentText("");
-    loadComments(post.id, null);
-  };
+  const [posts, setPosts] = useState<PostItem[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [liveLikes, setLiveLikes] = useState<Record<string, number>>({});
+  const [added, setAdded] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState<PostItem | null>(null);
+  const [editingPost, setEditingPost] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<PostItem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    if (selectedPost) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
-  }, [selectedPost]);
+    if (!token) return;
+    let active = true;
+    userApi.get(userId)
+      .then((found) => active && setProfile(found))
+      .catch((error) => active && push(apiError(error, "Không tải được hồ sơ"), "error"))
+      .finally(() => active && setLoadingProfile(false));
+    return () => { active = false; };
+  }, [userId, push, token]);
 
-  // Realtime like updates
+  const load = useCallback(async (from?: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const page = await postApi.list({ limit: PAGE, cursor: from, authorId: userId });
+      setPosts((all) => Array.from(new Map([...all, ...page.items].map((post) => [post.id, post])).values()));
+      setCursor(page.nextCursor);
+    } catch (error) {
+      setFailed(true);
+      push(apiError(error, "Tải bài viết thất bại"), "error");
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
+    }
+  }, [userId, push]);
+
+  useEffect(() => { if (token) load(); }, [load, token]);
+  useEffect(() => onPostCreated((post) => { if (post.author.id === userId) setPosts((all) => [post, ...all]); }), [userId]);
+
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node || !cursor || failed) return;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) load(cursor); }, { rootMargin: "400px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [cursor, failed, load]);
+
   useEffect(() => {
     if (!socket) return;
-    const onLikeUpdated = ({ postId, likes }: { postId: string; likes: number }) => {
-      setLiveLikesByPost((prev) => ({ ...prev, [postId]: likes }));
-    };
-    socket.on("post:likeUpdated", onLikeUpdated);
-    return () => {
-      socket.off("post:likeUpdated", onLikeUpdated);
-    };
+    const update = ({ postId, likes }: { postId: string; likes: number }) => setLiveLikes((all) => ({ ...all, [postId]: likes }));
+    socket.on("post:likeUpdated", update);
+    return () => { socket.off("post:likeUpdated", update); };
   }, [socket]);
 
+  const remove = async () => {
+    if (!removing) return;
+    setBusy(true);
+    try {
+      await postApi.remove(removing.id);
+      setPosts((all) => all.filter((post) => post.id !== removing.id));
+      setRemoving(null);
+      push("Đã xoá bài", "success");
+    } catch (error) {
+      push(apiError(error, "Xoá bài thất bại"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loadingProfile)
+    return <div className="space-y-3 px-3 py-4 sm:px-5"><RequireAuth /><PostSkeleton /><PostSkeleton /></div>;
+  if (!profile)
+    return <div className="px-5 py-16 text-center"><RequireAuth /><h1 className="font-bold">Không tìm thấy người này</h1><p className="mt-1 text-sm text-muted">Tài khoản có thể đã bị xoá, hoặc liên kết bị sai.</p></div>;
+
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="space-y-3 px-3 py-4 sm:px-5">
       <RequireAuth />
-      {loadingProfile ? (
-        <div className="text-[#a3a3a3]">Đang tải hồ sơ...</div>
-      ) : profile ? (
-        <>
-          <div className="bg-[#141414] border border-[#303030] rounded-sm p-5 mb-6">
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-              <img src={profile.avatarUrl || "https://avatars.githubusercontent.com/u/0?v=4"} className="w-20 h-20 rounded-full   shrink-0" alt="avatar" />
-              <div className="flex-1 w-full text-center sm:text-left">
-                <h1 className="text-white text-lg font-semibold">{profile.username}</h1>
-                {!editing ? (
-                  <>
-                    <p className="text-[#dedede] mt-2 whitespace-pre-wrap">{profile.bio || "Chưa có giới thiệu."}</p>
-                    <div className="text-[#a3a3a3] mt-1">Giới tính: {(profile as any).gender === "male" ? "Nam" : (profile as any).gender === "female" ? "Nữ" : "Chưa chọn"}</div>
-                  </>
-                ) : (
-                  <div className="mt-2 space-y-2">
-                    <input
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Tên người dùng"
-                      className="w-full bg-transparent outline-none text-[#dedede] placeholder:text-[#858585] border border-[#303030] rounded-lg p-2"
-                    />
-                    <div className="flex items-center justify-center sm:justify-start gap-4">
-                      {/* Avatar Preview & Upload Trigger */}
-                      <div className="relative group cursor-pointer hover:opacity-80 transition-opacity" onClick={() => document.getElementById("avatar-upload")?.click()}>
-                        {avatarUrl ? (
-                          <img src={avatarUrl} className="w-16 h-16 rounded-full object-cover  " alt="avatar preview" />
-                        ) : (
-                          <div className="w-16 h-16 rounded-full bg-[#292929] flex items-center justify-center  ">
-                            <ImageIcon size={24} className="text-[#969696]" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Edit3 size={20} className="text-white" />
-                        </div>
-                        {isUploadingAvatar && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-full">
-                            <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Hidden File Input */}
-                      <input
-                        type="file"
-                        id="avatar-upload"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handleAvatarUpload}
-                        disabled={isUploadingAvatar}
-                      />
-
-                      <div className="text-sm text-[#a3a3a3]">
-                        Click vào ảnh này để thay đổi<br />(Tối đa 5MB)
-                      </div>
-                    </div>
-                    <textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Giới thiệu ngắn" className="w-full bg-transparent outline-none text-[#dedede] placeholder:text-[#858585] border border-[#303030] rounded-lg p-2 min-h-[80px]" />
-                    <div className="flex items-center justify-center sm:justify-start gap-6 text-[#dedede]">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="gender" checked={gender === "male"} onChange={() => setGender("male")} /> Nam
-                      </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="gender" checked={gender === "female"} onChange={() => setGender("female")} /> Nữ
-                      </label>
-                    </div>
-                  </div>
-                )}
-              </div>
-              {isOwner && (
-                <div className="flex flex-col items-center sm:items-end gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                  <div className="flex items-center gap-2">
-                    {!editing ? (
-                      <>
-                        <button onClick={startEdit} className="px-3 py-2 text-sm bg-[#1c1c1c] text-white rounded-lg hover:bg-[#1c1c1c] flex items-center gap-2">
-                          <Edit3 size={16} /> Sửa hồ sơ
-                        </button>
-                        <button onClick={() => setShowSettings(!showSettings)} className="px-3 py-2 text-sm bg-[#303030] text-white rounded-lg hover:bg-[#525252] flex items-center gap-2">
-                          <Settings size={16} /> Cài đặt
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button onClick={saveEdit} className="px-3 py-2 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-500 flex items-center gap-2">
-                          <Save size={16} /> Lưu
-                        </button>
-                        <button onClick={cancelEdit} className="px-3 py-2 text-sm bg-[#2a0f17] text-red-300 rounded-lg hover:bg-[#3a121c] flex items-center gap-2">
-                          <X size={16} /> Huỷ
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {showSettings && !editing && (
-                    <div className="mt-2 w-full bg-[#141414] border border-[#303030] rounded-lg p-4">
-                      <h3 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
-                        <Settings size={16} /> Cài đặt
-                      </h3>
-                      <div className="space-y-3">
-                        <div className="text-[#dedede] text-sm text-left">
-                          <div className="text-[#a3a3a3] mb-1">Tên người dùng:</div>
-                          <div className="text-white">{profile.username}</div>
-                        </div>
-                        <div className="text-[#dedede] text-sm text-left">
-                          <div className="text-[#a3a3a3] mb-1">ID:</div>
-                          <div className="text-white font-mono text-xs">{profile.id}</div>
-                        </div>
-                        <div className="pt-3 border-t border-[#303030]">
-                          <button
-                            onClick={handleLogout}
-                            className="w-full px-3 py-2 text-sm bg-red-600/20 text-red-300 rounded-lg hover:bg-red-600/30 flex items-center justify-center gap-2 transition-colors"
-                          >
-                            <LogOut size={16} /> Đăng xuất
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-              {!isOwner && (
-                <a href={`/messages/${userId}`} className="px-3 py-2 text-sm bg-[#1c1c1c] text-white rounded-lg hover:bg-[#1c1c1c] w-full sm:w-auto text-center mt-2 sm:mt-0">Nhắn tin</a>
-              )}
-            </div>
+      <section className="bubble bubble-in mb-7 bg-surface p-5 sm:p-6">
+        <div className="flex items-start gap-4">
+          <motion.div whileHover={{ rotate: -6, scale: 1.04 }}>
+            <Avatar src={profile.avatarUrl} name={profile.username} className="h-20 w-20 text-4xl sm:h-24 sm:w-24" />
+          </motion.div>
+          <div className="min-w-0 flex-1 pt-1">
+            <h1 className="font-display text-2xl leading-tight [overflow-wrap:anywhere]">{profile.username}</h1>
+            {profile.gender && <p className="mt-1 text-sm text-faint">{genderName[profile.gender]}</p>}
           </div>
-
-          <div className="flex flex-col">
-            {items.map((p) => {
-              const isEditing = editingPostId === p.id;
-              const isOwnerPost = isOwner && p.author.id === userId;
-              return (
-                <PostCardItem
-                  key={p.id}
-                  post={p}
-                  isEditing={isEditing}
-                  isOwnerPost={isOwnerPost}
-                  onEdit={() => startEditPost(p)}
-                  onDelete={() => handleDeletePost(p.id)}
-                  deletingPostId={deletingPostId}
-                  editPostContent={editPostContent}
-                  setEditPostContent={setEditPostContent}
-                  editPostImageUrl={editPostImageUrl}
-                  setEditPostImageUrl={setEditPostImageUrl}
-                  savingPost={savingPost}
-                  onSave={() => savePost(p.id)}
-                  onCancel={cancelEditPost}
-                  onOpen={() => openPost(p)}
-                  currentUserId={me?.id}
-                  likesCount={liveLikesByPost[p.id] ?? (p._count?.likes ?? 0)}
-                  commentCount={(p._count?.comments || 0) + (commentDeltaByPost[p.id] || 0)}
-                  formatDateTime={formatDateTime}
-                />
-              );
-            })}
-          </div>
-          <div ref={sentinelRef} className="h-10" />
-          {loading && <div className="text-center text-[#a3a3a3] py-4">Đang tải...</div>}
-
-          {selectedPost && (
-            <div onClick={() => setSelectedPost(null)} className="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4 overflow-y-auto">
-              <div onClick={(e) => e.stopPropagation()} className="bg-[#141414] border border-[#303030] rounded-sm w-full max-w-2xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
-                <div className="flex items-start gap-3 mb-3">
-                  <img src={selectedPost.author.avatarUrl || "https://avatars.githubusercontent.com/u/0?v=4"} className="w-10 h-10 rounded-full  " alt="avatar" />
-                  <div className="flex-1">
-                    <div className="text-white font-semibold text-sm">{selectedPost.author.username}</div>
-                    <div className="text-[#969696] text-xs">{formatDateTime(selectedPost.createdAt)}</div>
-                  </div>
-                  <button onClick={() => setSelectedPost(null)} className="text-[#969696] hover:text-white">✕</button>
-                </div>
-                <div className="text-[#dedede] mb-3">{selectedPost.content}</div>
-                {selectedPost.imageUrl && <img src={selectedPost.imageUrl} className="rounded-sm mb-4" alt="post" />}
-                <div className="border-t border-[#292929] pt-3">
-                  <div className="text-[#a3a3a3] text-sm mb-2">Bình luận</div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <input
-                      value={modalCommentText}
-                      disabled={sendingComment}
-                      onChange={(e) => setModalCommentText(e.target.value)}
-                      placeholder="Viết bình luận..."
-                      className="flex-1 bg-transparent outline-none text-[#dedede] placeholder:text-[#858585] border-b border-[#303030]"
-                    />
-                    <button
-                      onClick={async () => {
-                        if (!selectedPost) return;
-                        const text = modalCommentText.trim();
-                        if (!text || commentSendLock.current) return;
-                        commentSendLock.current = true;
-                        setSendingComment(true);
-                        try {
-                          const r = await postApi.comments.create(selectedPost.id, { content: text });
-                          setCommentsByPost((prev) => ({
-                            ...prev,
-                            [selectedPost.id]: [r.item as any, ...(prev[selectedPost.id] || [])],
-                          }));
-                          setCommentDeltaByPost((prev) => ({ ...prev, [selectedPost.id]: (prev[selectedPost.id] || 0) + 1 }));
-                          setModalCommentText("");
-                          await new Promise((resolve) => setTimeout(resolve, 1000));
-                        } catch (e: any) {
-                          push(e?.response?.data?.error || "Gửi bình luận thất bại", "error");
-                        } finally {
-                          commentSendLock.current = false;
-                          setSendingComment(false);
-                        }
-                      }}
-                      disabled={sendingComment || !modalCommentText.trim()}
-                      aria-busy={sendingComment}
-                      aria-label={sendingComment ? "Đang xử lý bình luận" : "Gửi bình luận"}
-                      title="Gửi bình luận"
-                      className="w-12 h-9 shrink-0 inline-flex items-center justify-center text-sm bg-[#1c1c1c] text-white rounded-md hover:bg-[#1c1c1c] disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {sendingComment ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-                    </button>
-                  </div>
-                  <div className="flex flex-col gap-3 max-h-72 overflow-auto pr-2">
-                    {(commentsByPost[selectedPost.id] || []).map((c) => (
-                      <div key={c.id} className="text-[#dedede] text-sm">
-                        <span className="text-[#969696] text-xs mr-2">{formatTime(c.createdAt)}</span>
-                        {c.content}
-                      </div>
-                    ))}
-                    {!(commentsByPost[selectedPost.id]?.length) && (
-                      <div className="text-[#969696] text-sm">Chưa có bình luận.</div>
-                    )}
-                    {commentsCursorByPost[selectedPost.id] && (
-                      <button
-                        onClick={() => loadComments(selectedPost.id, commentsCursorByPost[selectedPost.id])}
-                        className="self-center text-[#3B82F6] text-sm hover:underline"
-                      >
-                        Tải thêm
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+        </div>
+        <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">{profile.bio || <span className="text-muted">Chưa có giới thiệu.</span>}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {isOwner ? (
+            <>
+              <button type="button" onClick={() => setEditing(true)} className="flex h-11 items-center gap-2 rounded-full bg-raised px-5 text-sm font-bold hover:bg-line"><Pencil size={16} />Sửa hồ sơ</button>
+              <button type="button" onClick={() => setLeaving(true)} className="flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-muted hover:bg-raised hover:text-danger"><LogOut size={16} />Đăng xuất</button>
+            </>
+          ) : (
+            <Link href={`/messages/${userId}`} className="flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong"><MessageCircle size={17} />Nhắn tin</Link>
           )}
-        </>
-      ) : (
-        <div className="text-red-400">Không tìm thấy người dùng.</div>
-      )}
+        </div>
+      </section>
+
+      <AnimatePresence mode="popLayout">
+        {posts.map((post, index) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            order={index % PAGE}
+            likesCount={liveLikes[post.id] ?? post._count?.likes ?? 0}
+            commentCount={(post._count?.comments ?? 0) + (added[post.id] ?? 0)}
+            onOpen={() => setOpen(post)}
+            onEdit={isOwner ? () => setEditingPost(post.id) : undefined}
+            onDelete={isOwner ? () => setRemoving(post) : undefined}
+            editor={editingPost === post.id ? (
+              <PostEditor
+                post={post}
+                onCancel={() => setEditingPost(null)}
+                onSaved={(changes) => {
+                  setPosts((all) => all.map((item) => (item.id === post.id ? { ...item, ...changes } : item)));
+                  setEditingPost(null);
+                }}
+              />
+            ) : undefined}
+          />
+        ))}
+      </AnimatePresence>
+      {loading && <PostSkeleton />}
+      {failed && <button type="button" onClick={() => load(cursor ?? undefined)} className="mx-auto block h-11 rounded-full bg-raised px-5 text-sm font-bold">Tải lại bài viết</button>}
+      {!loading && !failed && !posts.length && <p className="py-10 text-center text-muted">{isOwner ? "Bạn chưa đăng bài nào." : "Chưa đăng bài nào."}</p>}
+      <div ref={sentinel} className="h-8" />
+
+      <ProfileEditor open={editing} profile={profile} onClose={() => setEditing(false)} onSaved={(updated) => { setProfile({ ...profile, ...updated }); setEditing(false); }} />
+      <PostSheet post={open} onClose={() => setOpen(null)} onCommented={(id) => setAdded((all) => ({ ...all, [id]: (all[id] ?? 0) + 1 }))} />
+      <ConfirmSheet open={Boolean(removing)} title="Xoá bài này?" body="Bài viết, lượt thích và bình luận sẽ mất hẳn, không lấy lại được." confirm="Xoá bài" busy={busy} onConfirm={remove} onClose={() => setRemoving(null)} />
+      <ConfirmSheet open={leaving} title="Đăng xuất?" body="Bạn cần đăng nhập lại để đăng bài và nhắn tin." confirm="Đăng xuất" onConfirm={() => { logout(); router.replace("/login"); }} onClose={() => setLeaving(false)} />
     </div>
   );
 }
 
+function PostEditor({ post, onCancel, onSaved }: { post: PostItem; onCancel: () => void; onSaved: (changes: Pick<PostItem, "content" | "imageUrl">) => void }) {
+  const { push } = useToast();
+  const [content, setContent] = useState(post.content);
+  const [imageUrl, setImageUrl] = useState(post.imageUrl || "");
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      const updated = await postApi.update(post.id, { content: content.trim(), imageUrl: imageUrl.trim() || undefined });
+      push("Đã sửa bài", "success");
+      onSaved({ content: updated.content, imageUrl: updated.imageUrl });
+    } catch (error) {
+      push(apiError(error, "Sửa bài thất bại"), "error");
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <textarea autoFocus aria-label="Nội dung bài viết" value={content} onChange={(event) => setContent(event.target.value)} className={`${field} field-sizing-content min-h-28 resize-none leading-relaxed`} />
+      <input aria-label="Đường dẫn ảnh" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="Đường dẫn ảnh (không bắt buộc)" className={field} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {imageUrl && <img src={imageUrl} alt="Ảnh của bài" className="max-h-64 rounded-[20px] object-contain" />}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-full px-5 text-sm font-bold text-muted hover:bg-raised">Thôi</button>
+        <button type="button" onClick={save} disabled={saving || !content.trim()} className="flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong disabled:opacity-50">{saving && <Loader2 size={16} className="animate-spin" />}Lưu</button>
+      </div>
+    </div>
+  );
+}
 
+function ProfileEditor({ open, profile, onClose, onSaved }: { open: boolean; profile: Profile; onClose: () => void; onSaved: (changes: Partial<Profile>) => void }) {
+  const { push } = useToast();
+  const [username, setUsername] = useState(profile.username);
+  const [bio, setBio] = useState(profile.bio || "");
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl || "");
+  const [gender, setGender] = useState(profile.gender);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  // Start from the saved profile each time it opens.
+  useEffect(() => {
+    if (!open) return;
+    setUsername(profile.username);
+    setBio(profile.bio || "");
+    setAvatarUrl(profile.avatarUrl || "");
+    setGender(profile.gender);
+  }, [open, profile]);
+
+  const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = event.target.files?.[0];
+    event.target.value = "";
+    if (!picked) return;
+    setUploading(true);
+    try {
+      setAvatarUrl(await uploadImage(picked));
+    } catch (error) {
+      push((error as Error).message || "Lỗi khi tải ảnh lên", "error");
+    } finally {
+      setUploading(false);
+    }
+  };
+  const save = async () => {
+    setSaving(true);
+    try {
+      const updated = await userApi.update(profile.id, { username: username.trim() || undefined, avatarUrl: avatarUrl.trim() || undefined, bio: bio.trim(), gender });
+      push("Đã lưu hồ sơ", "success");
+      onSaved({ username: updated.username, avatarUrl: updated.avatarUrl, bio: updated.bio, gender: updated.gender });
+    } catch (error) {
+      push(apiError(error, "Lưu hồ sơ thất bại"), "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      title="Sửa hồ sơ"
+      onClose={onClose}
+      maxWidth="max-w-md"
+      footer={<button type="button" onClick={save} disabled={saving || uploading} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white hover:bg-brand-strong disabled:opacity-50">{saving && <Loader2 size={17} className="animate-spin" />}Lưu hồ sơ</button>}
+    >
+      <div className="space-y-4">
+        <button type="button" aria-label="Đổi ảnh đại diện" onClick={() => file.current?.click()} disabled={uploading} className="relative mx-auto block">
+          <Avatar src={avatarUrl} name={username} className="h-24 w-24 text-4xl" />
+          <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full bg-sun text-ink ring-4 ring-surface">{uploading ? <Loader2 size={17} className="animate-spin" /> : <Camera size={18} />}</span>
+        </button>
+        <input ref={file} type="file" accept="image/*" aria-label="Chọn ảnh đại diện" className="hidden" onChange={upload} />
+        <p className="text-center text-xs text-faint">Ảnh tối đa 5MB</p>
+        <label className="block text-sm font-bold">Tên hiển thị<input value={username} onChange={(event) => setUsername(event.target.value)} className={`${field} mt-1.5 font-normal`} /></label>
+        <label className="block text-sm font-bold">Giới thiệu<textarea value={bio} onChange={(event) => setBio(event.target.value)} rows={3} className={`${field} mt-1.5 resize-none font-normal`} /></label>
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-bold">Giới tính</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["male", "female"] as Gender[]).map((value) => (
+              <label key={value} className={`flex h-12 cursor-pointer items-center justify-center rounded-[18px] text-sm font-bold has-focus-visible:ring-2 has-focus-visible:ring-sky ${gender === value ? "bg-sky text-ink" : "bg-raised"}`}>
+                <input type="radio" name="gender" checked={gender === value} onChange={() => setGender(value)} className="sr-only" />{genderName[value]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </Sheet>
+  );
+}

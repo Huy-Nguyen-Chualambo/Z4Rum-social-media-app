@@ -261,11 +261,11 @@ export default function HlsPlayer(props: Props) {
         title={props.title}
         controls
         playsInline
-        className="aspect-video max-h-[72dvh] w-full rounded-sm bg-black"
+        className="aspect-video max-h-[72dvh] w-full rounded-xl bg-black"
       />
       {blocked && (
         <button
-          className="absolute inset-0 flex items-center justify-center rounded-sm bg-black/70 text-sm font-semibold text-white"
+          className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/70 text-sm font-semibold text-white"
           onClick={() => {
             setBlocked(false);
             video.current?.play().catch(() => {});

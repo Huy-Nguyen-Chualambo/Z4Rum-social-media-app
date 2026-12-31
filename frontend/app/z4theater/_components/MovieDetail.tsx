@@ -43,7 +43,7 @@ export function EpisodeList({
         </div>
       )}
       {episodes.length > 0 ? (
-        <div className="mt-3 grid max-h-44 grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5 overflow-y-auto">
+        <div className="mt-3 grid max-h-44 grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-1.5 overflow-y-auto">
           {episodes.map((episode) => {
             const active =
               current?.server === server &&
@@ -63,7 +63,7 @@ export function EpisodeList({
           })}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-[#969696]">Phim này chưa có tập nào.</p>
+        <p className="mt-3 text-sm text-faint">Phim này chưa có tập nào.</p>
       )}
     </>
   );
@@ -87,15 +87,15 @@ export default function MovieDetail({
         {movie.poster && (
           <PosterImage
             src={movie.poster}
-            className="hidden aspect-[2/3] w-40 shrink-0 rounded-sm bg-[#1c1c1c] object-cover sm:block"
+            className="hidden aspect-[2/3] w-40 shrink-0 rounded-xl bg-raised object-cover sm:block"
           />
         )}
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-[#ededed]">{movie.name}</h2>
+          <h2 className="text-lg font-bold text-fg">{movie.name}</h2>
           {movie.originalName && (
-            <p className="text-sm text-[#969696]">{movie.originalName}</p>
+            <p className="text-sm text-faint">{movie.originalName}</p>
           )}
-          <p className="mt-1 text-xs text-[#a3a3a3]">
+          <p className="mt-1 text-xs text-muted">
             {[
               movie.rating ? `★ ${movie.rating.toFixed(1)} TMDB` : "",
               movie.year,
@@ -109,22 +109,22 @@ export default function MovieDetail({
               .join(" · ")}
           </p>
           {movie.genres.length > 0 && (
-            <p className="mt-1 text-xs text-[#a3a3a3]">
+            <p className="mt-1 text-xs text-muted">
               {[...movie.genres, ...movie.countries].join(", ")}
             </p>
           )}
           {movie.directors.length > 0 && (
-            <p className="mt-1 text-xs text-[#a3a3a3]">
+            <p className="mt-1 text-xs text-muted">
               Đạo diễn: {movie.directors.join(", ")}
             </p>
           )}
           {movie.actors.length > 0 && (
-            <p className="mt-1 line-clamp-2 text-xs text-[#a3a3a3]">
+            <p className="mt-1 line-clamp-2 text-xs text-muted">
               Diễn viên: {movie.actors.join(", ")}
             </p>
           )}
           {movie.description && (
-            <p className="mt-2 line-clamp-4 text-sm text-[#dedede]">
+            <p className="mt-2 line-clamp-4 text-sm text-fg">
               {movie.description}
             </p>
           )}
@@ -144,7 +144,7 @@ export default function MovieDetail({
           </a>
         )}
       </div>
-      <p className="mt-3 text-xs text-[#969696]">{hint}</p>
+      <p className="mt-3 text-xs text-faint">{hint}</p>
       <EpisodeList movie={movie} current={null} disabled={disabled} onPlay={onPlay} />
     </div>
   );

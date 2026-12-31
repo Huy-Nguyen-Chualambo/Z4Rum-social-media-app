@@ -1,21 +1,27 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
+import { Search } from "lucide-react";
+import Avatar from "@/app/_components/Avatar";
+import PageBubble from "@/app/_components/PageBubble";
 import RequireAuth from "@/app/_components/RequireAuth";
+import { soft } from "@/lib/ui/motion";
+import { sections } from "@/lib/ui/sections";
+import { fullTime, relativeTime } from "@/lib/utils/time";
 import { useToast } from "@/lib/ui/toast";
 import { messageApi } from "@/lib/api/messageApi";
 import { useSocketStore } from "@/lib/store/useSocketStore";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 
 type Conversation = { peer: { id: string; username: string; avatarUrl?: string }, lastMessage: { id: string; content: string; createdAt: string; senderId: string; receiverId?: string } };
-const formatTime = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
 export default function MessagesIndexPage() {
   const { push } = useToast();
   const { user, token } = useAuthStore();
   const { socket, connect } = useSocketStore();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [lastReadByPeer, setLastReadByPeer] = useState<Record<string, string>>({});
 
   const getLastReadMap = (): Record<string, string> => {
@@ -69,37 +75,45 @@ export default function MessagesIndexPage() {
   }, [socket, token, connect, user]);
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="pb-8">
       <RequireAuth />
-      <div className="bg-[#141414] border border-[#303030] rounded-sm p-5">
-        <h1 className="text-white text-lg font-semibold mb-4">Hội thoại</h1>
-        {loading && <div className="text-[#a3a3a3]">Đang tải...</div>}
-        <div className="flex flex-col">
-          {conversations.map((c) => {
-            const lastReadIso = lastReadByPeer[c.peer.id];
-            const isUnread = c.lastMessage.senderId !== user?.id && (!lastReadIso || new Date(c.lastMessage.createdAt) > new Date(lastReadIso));
+      <PageBubble section={sections.messages} title="Tin nhắn">Chuyện riêng, nói ở đây.</PageBubble>
+      <div className="px-3 sm:px-5">
+        {loading && !conversations.length && (
+          <div aria-label="Đang tải hội thoại" className="space-y-3">
+            {[0, 1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-[24px] bg-surface" />)}
+          </div>
+        )}
+        <ul className="space-y-1.5">
+          {conversations.map((c, index) => {
+            const mine = c.lastMessage.senderId === user?.id;
+            const lastRead = lastReadByPeer[c.peer.id];
+            const unread = !mine && (!lastRead || new Date(c.lastMessage.createdAt) > new Date(lastRead));
             return (
-            <Link key={c.peer.id} href={`/messages/${c.peer.id}`} className="flex items-center gap-3 p-3 rounded-lg hover:bg-[#1c1c1c] border-b border-[#1c1c1c] last:border-b-0">
-              <img src={c.peer.avatarUrl || "https://avatars.githubusercontent.com/u/0?v=4"} className="w-10 h-10 rounded-full  " alt="avatar" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-3">
-                  <div className={`truncate ${isUnread ? "text-white font-semibold" : "text-[#dedede]"}`}>{c.peer.username}</div>
-                  <div className="text-[#969696] text-xs shrink-0">{formatTime(c.lastMessage.createdAt)}</div>
-                </div>
-                <div className={`text-sm truncate ${isUnread ? "text-white font-semibold" : "text-[#a3a3a3]"}`}>{c.lastMessage.content}</div>
-              </div>
-            </Link>
+              <motion.li key={c.peer.id} layout="position" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ ...soft, delay: Math.min(index, 8) * 0.04 }}>
+                <Link href={`/messages/${c.peer.id}`} className={`flex items-center gap-3.5 rounded-[24px] p-3 hover:bg-raised ${unread ? "bg-surface" : ""}`}>
+                  <Avatar src={c.peer.avatarUrl} name={c.peer.username} className="h-14 w-14 text-2xl" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-bold">{c.peer.username}</span>
+                      <time dateTime={c.lastMessage.createdAt} title={fullTime(c.lastMessage.createdAt)} className="shrink-0 text-xs text-faint">{relativeTime(c.lastMessage.createdAt)}</time>
+                    </span>
+                    <span className={`mt-0.5 block truncate text-sm ${unread ? "font-bold text-white" : "text-muted"}`}>{mine && "Bạn: "}{c.lastMessage.content}</span>
+                  </span>
+                  {unread && <span role="img" aria-label="Chưa đọc" className="pop-in h-3 w-3 shrink-0 rounded-full bg-mint" />}
+                </Link>
+              </motion.li>
             );
           })}
-          {!loading && conversations.length === 0 && (
-            <div className="text-[#a3a3a3]">Chưa có hội thoại. Hãy vào profile và nhấn Nhắn tin để bắt đầu.</div>
-          )}
-        </div>
+        </ul>
+        {!loading && conversations.length === 0 && (
+          <div className="py-10 text-center">
+            <p className="font-bold">Chưa nhắn với ai cả</p>
+            <p className="mt-1 text-sm text-muted">Tìm một người, mở hồ sơ rồi bấm Nhắn tin.</p>
+            <Link href="/explore" className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 font-bold text-white hover:bg-brand-strong"><Search size={18} />Tìm người</Link>
+          </div>
+        )}
       </div>
     </div>
   );
 }
-
-
-
-

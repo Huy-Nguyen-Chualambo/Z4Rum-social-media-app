@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/lib/store/useAuthStore";
+import { sections } from "@/lib/ui/sections";
+import PageBubble from "../_components/PageBubble";
 import { createRoom } from "@/lib/theater/roomSocket";
 import type { FilmChoice } from "@/lib/theater/types";
 import { watchPath } from "@/lib/theater/watchLink";
@@ -42,24 +44,14 @@ export default function TheaterPage() {
   const message = problem || notice;
   return (
     <div>
-      <section className="border-b border-[#292929] px-4 pb-5 pt-6 sm:px-5">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-          Rạp phim / Z4theater
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
-          Z4theater
-        </h1>
-        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#a3a3a3]">
-          Chọn phim là xem được ngay. Đăng nhập khi muốn mở phòng riêng và gửi
-          link cho bạn bè: cả phòng xem cùng một đoạn và trò chuyện cạnh màn
-          hình.
-        </p>
-      </section>
-      <section className="px-4 py-4 sm:px-5">
+      <PageBubble section={sections.theater} title="Z4theater">
+        Chọn phim là xem được ngay. Đăng nhập để mở phòng riêng, gửi link và xem cùng bạn bè.
+      </PageBubble>
+      <section className="px-4 pb-6 sm:px-5">
         {message && (
           <p
             role="alert"
-            className="mb-3 rounded-sm border border-[#303030] bg-[#181818] px-3 py-2 text-sm text-[#dedede]"
+            className="mb-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg"
           >
             {message}
           </p>

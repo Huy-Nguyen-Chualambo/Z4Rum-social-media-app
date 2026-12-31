@@ -20,7 +20,7 @@ const clock = (seconds: number) => {
     : `${minutes}:${rest}`;
 };
 const poster =
-  "relative block aspect-[2/3] overflow-hidden rounded-sm border border-[#292929] bg-[#1c1c1c] group-hover:border-blue-500";
+  "relative block aspect-[2/3] overflow-hidden rounded-[20px] bg-raised transition-transform duration-500 ease-[var(--spring)] group-hover:-rotate-2 group-hover:scale-105";
 
 function Poster({ film }: { film: MovieCard }) {
   return (
@@ -59,10 +59,10 @@ export default function LibraryShelf({
       },
       film.position,
     );
-  const row = "flex gap-3 overflow-x-auto pb-1";
+  const row = "no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 py-2 sm:-mx-5 sm:px-5";
   const item = "group w-24 shrink-0 text-left disabled:opacity-60 sm:w-28";
   const title =
-    "mt-1 line-clamp-2 block text-xs font-semibold leading-snug text-[#dedede]";
+    "mt-1 line-clamp-2 block text-xs font-semibold leading-snug text-fg";
   return (
     <section aria-label="Phim của bạn" className="mb-4">
       <div className="mb-2 flex gap-1.5">
@@ -97,14 +97,14 @@ export default function LibraryShelf({
               >
                 <Poster film={film} />
                 <span className={title}>{film.name}</span>
-                <span className="block truncate text-[11px] text-[#858585]">
+                <span className="block truncate text-[11px] text-faint">
                   {film.episodeName}
                   {film.position > 0 ? ` · ${clock(film.position)}` : ""}
                 </span>
               </button>
               <button
                 aria-label={`Xoá ${film.name} khỏi lịch sử`}
-                className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-sm bg-black/80 text-white"
+                className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/80 text-white"
                 onClick={() => forgetWatched(film)}
               >
                 <X size={14} />

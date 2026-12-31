@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect } from "react";
+import { PostSkeleton } from "../_components/PostCard";
 import RequireAuth from "../_components/RequireAuth";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useRouter } from "next/navigation";
@@ -15,14 +16,9 @@ export default function ProfilePage() {
   }, [user, router]);
 
   return (
-    <div>
+    <div className="px-3 py-4 sm:px-5">
       <RequireAuth />
-      <section className="bg-[#141414] border border-[#303030] rounded-sm p-6">
-        <h1 className="text-white text-2xl font-bold mb-2">Profile</h1>
-        <p className="text-[#dedede]">Đang chuyển đến hồ sơ của bạn...</p>
-      </section>
+      <PostSkeleton />
     </div>
   );
 }
-
-

@@ -1,8 +1,7 @@
 "use client";
+import Avatar from "@/app/_components/Avatar";
 import { BellRing, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import type { Z4Character } from "@/lib/z4chat/types";
-
-const FALLBACK_AVATAR = "https://avatars.githubusercontent.com/u/0?v=4";
 
 export default function CharacterCard({
   character,
@@ -18,27 +17,23 @@ export default function CharacterCard({
   onDelete: () => void;
 }) {
   return (
-    <div className="bg-[#141414] border border-[#303030] rounded-sm p-4 flex flex-col hover:border-[#3B82F6]/40 transition-colors">
+    <div className="bubble-in flex flex-col rounded-[26px] bg-surface p-4">
       <div className="flex items-start gap-3.5 mb-3">
-        <img
-          src={character.avatarUrl || FALLBACK_AVATAR}
-          alt={character.name}
-          className="w-14 h-14 rounded-sm object-cover   shrink-0"
-        />
+        <Avatar src={character.avatarUrl} name={character.name} className="h-14 w-14 text-2xl" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="text-white font-bold truncate">{character.name}</h3>
             {character.proactive && (
               <span title="Sẽ nhắn tin trước" className="shrink-0 leading-none">
-                <BellRing size={13} className="text-[#3B82F6]" />
+                <BellRing size={13} className="text-sky" />
               </span>
             )}
           </div>
-          <p className="text-[#a3a3a3] text-[13px] leading-snug line-clamp-2 mt-0.5">
+          <p className="text-muted text-[13px] leading-snug line-clamp-2 mt-0.5">
             {character.tagline || character.description}
           </p>
           {!isOwner && character.owner && (
-            <p className="text-[#858585] text-xs mt-1">của {character.owner.username}</p>
+            <p className="text-faint text-xs mt-1">của {character.owner.username}</p>
           )}
         </div>
       </div>
@@ -48,7 +43,7 @@ export default function CharacterCard({
           {character.tags.slice(0, 4).map((tag) => (
             <span
               key={tag}
-              className="bg-[#292929] border border-[#383838] text-[#a3a3a3] text-[11px] font-semibold px-2 py-0.5 rounded-md"
+              className="rounded-full bg-raised px-2.5 py-1 text-xs font-semibold text-muted"
             >
               {tag}
             </span>
@@ -59,7 +54,7 @@ export default function CharacterCard({
       <div className="flex items-center gap-2 mt-auto">
         <button
           onClick={onChat}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-sm bg-blue-500 text-white text-sm font-bold  transition-all active:scale-95"
+          className="flex-1 flex items-center justify-center gap-2 h-11 rounded-full bg-brand text-sm font-bold text-white hover:bg-brand-strong"
         >
           <MessageSquare size={15} />
           Bắt đầu chat
@@ -68,14 +63,14 @@ export default function CharacterCard({
           <>
             <button
               onClick={onEdit}
-              className="p-2.5 rounded-sm border border-[#303030] text-[#a3a3a3] hover:text-white hover:bg-[#292929] transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-muted hover:text-white hover:bg-line"
               aria-label="Sửa nhân vật"
             >
               <Pencil size={15} />
             </button>
             <button
               onClick={onDelete}
-              className="p-2.5 rounded-sm border border-[#303030] text-[#a3a3a3] hover:text-[#f87171] hover:bg-[#292929] transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-muted hover:text-danger hover:bg-line"
               aria-label="Xoá nhân vật"
             >
               <Trash2 size={15} />

@@ -1,12 +1,17 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { voteApi, VoteTopic, VoteComment } from "@/lib/api/voteApi";
 import { useToast } from "@/lib/ui/toast";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, Clock, Image as ImageIcon, Loader2, MessageCircle, Plus, Send, X } from "lucide-react";
+import { soft } from "@/lib/ui/motion";
+import { sections } from "@/lib/ui/sections";
+import { fullTime, relativeTime } from "@/lib/utils/time";
+import Avatar from "../_components/Avatar";
+import PageBubble from "../_components/PageBubble";
+import { PostSkeleton } from "../_components/PostCard";
 import RequireAuth from "../_components/RequireAuth";
-import { useAuthStore } from "@/lib/store/useAuthStore";
-import { Plus, Clock, User, CheckCircle2, BarChart3, Loader2, MessageCircle, Image as ImageIcon, Send } from "lucide-react";
-
-const fallbackAvatar = "https://avatars.githubusercontent.com/u/0?v=4";
+import Sheet from "../_components/Sheet";
 
 const formatTimeRemaining = (endsAt: string) => {
   const now = new Date();
@@ -18,20 +23,12 @@ const formatTimeRemaining = (endsAt: string) => {
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
+  if (hours >= 24) return `Còn ${Math.floor(hours / 24)} ngày`;
   if (hours > 0) return `Còn ${hours} giờ ${minutes} phút`;
   return `Còn ${minutes} phút`;
 };
 
-const formatDateTime = (iso: string) => {
-  try {
-    return new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-  } catch {
-    return "";
-  }
-};
-
 export default function VotePage() {
-  const { user } = useAuthStore();
   const { push } = useToast();
   const [topics, setTopics] = useState<VoteTopic[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +55,7 @@ export default function VotePage() {
       const data = await voteApi.list();
       setTopics(data);
     } catch (error: any) {
-      push(error?.response?.data?.error || "Tải danh sách vote thất bại", "error");
+      push(error?.response?.data?.error || "Tải bình chọn thất bại", "error");
     } finally {
       setLoading(false);
     }
@@ -72,9 +69,9 @@ export default function VotePage() {
     try {
       const updated = await voteApi.vote(topicId, optionId);
       setTopics((prev) => prev.map((t) => (t.id === topicId ? updated : t)));
-      push("Đã vote thành công!", "success");
+      push("Đã ghi phiếu của bạn", "success");
     } catch (error: any) {
-      push(error?.response?.data?.error || "Vote thất bại", "error");
+      push(error?.response?.data?.error || "Chưa ghi được phiếu", "error");
     }
   };
 
@@ -98,9 +95,9 @@ export default function VotePage() {
       setDescription("");
       setOptions(["", ""]);
       setDurationHours(24);
-      push("Tạo topic vote thành công!", "success");
+      push("Đã tạo bình chọn", "success");
     } catch (error: any) {
-      push(error?.response?.data?.error || "Tạo topic thất bại", "error");
+      push(error?.response?.data?.error || "Tạo bình chọn thất bại", "error");
     } finally {
       setCreating(false);
     }
@@ -155,7 +152,7 @@ export default function VotePage() {
   const handleAddComment = async (topicId: string) => {
     const input = commentInputs[topicId] || { content: "", imageUrl: "" };
     if (!input.content.trim() && !input.imageUrl.trim()) {
-      push("Vui lòng nhập nội dung hoặc URL ảnh", "error");
+      push("Vui lòng nhập nội dung hoặc đường dẫn ảnh", "error");
       return;
     }
 
@@ -183,327 +180,128 @@ export default function VotePage() {
     }
   };
 
+  const field = "w-full rounded-[18px] bg-raised px-4 py-3 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-sun";
+
   return (
-    <div className="min-h-screen bg-[#101010] font-sans text-[#ededed]">
+    <div className="pb-8">
       <RequireAuth />
-      <div className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6">
-          <h1 className="text-white text-xl sm:text-3xl font-bold flex items-center gap-3">
-            <BarChart3 size={32} className="text-[#3B82F6]" />
-            Bình chọn
-          </h1>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="min-h-11 px-3 sm:px-4 py-2 bg-blue-500 text-white font-semibold rounded-sm   transition-all flex items-center gap-2"
-          >
-            <Plus size={20} />
-            Tạo topic mới
-          </button>
-        </div>
+      <PageBubble
+        section={sections.vote}
+        title="Bình chọn"
+        action={<button type="button" onClick={() => setShowCreateModal(true)} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-bold text-fg hover:bg-raised"><Plus size={18} strokeWidth={2.75} />Tạo bình chọn</button>}
+      >
+        Mỗi người một ý. Bạn đứng phe nào?
+      </PageBubble>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 size={32} className="animate-spin text-[#3B82F6]" />
-          </div>
-        ) : topics.length === 0 ? (
-          <div className="text-center py-12 text-[#a3a3a3]">
-            <p>Chưa có topic nào. Hãy tạo topic đầu tiên!</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {topics.map((topic) => {
-              const totalVotes = getTotalVotes(topic);
-              const userVote = getUserVote(topic);
-              const isEnded = new Date(topic.endsAt) < new Date();
+      <div className="space-y-3 px-3 sm:px-5">
+        {loading && <><PostSkeleton /><PostSkeleton /></>}
+        {!loading && topics.length === 0 && <p className="py-10 text-center text-muted">Chưa có bình chọn nào. Hỏi anh em một câu đi!</p>}
+        {topics.map((topic, index) => {
+          const totalVotes = getTotalVotes(topic);
+          const userVote = getUserVote(topic);
+          const isEnded = new Date(topic.endsAt) < new Date();
+          const revealed = isEnded || Boolean(userVote);
+          const most = Math.max(...topic.options.map((option) => option._count?.votes || 0));
+          const comments = commentsByTopic[topic.id];
+          const expanded = expandedTopics.has(topic.id);
 
-              return (
-                <div
-                  key={topic.id}
-                  className="bg-[#141414] border border-[#303030] rounded-sm p-6"
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <h2 className="text-white text-xl font-semibold mb-2">{topic.title}</h2>
-                      {topic.description && (
-                        <p className="text-[#dedede] text-sm mb-3">{topic.description}</p>
-                      )}
-                      <div className="flex items-center gap-4 text-sm text-[#a3a3a3]">
-                        {topic.author && (
-                          <div className="flex items-center gap-2">
-                            <User size={16} />
-                            <span>{topic.author.username}</span>
-                          </div>
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Clock size={16} />
-                          <span>{formatTimeRemaining(topic.endsAt)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <BarChart3 size={16} />
-                          <span>{totalVotes} lượt vote</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+          return (
+            <motion.article key={topic.id} layout="position" initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...soft, delay: Math.min(index, 6) * 0.045 }} className="rounded-[26px] bg-surface p-4 sm:p-5">
+              <header className="flex items-center gap-3">
+                <Avatar src={topic.author?.avatarUrl} name={topic.author?.username} className="h-10 w-10 text-base" />
+                <span className="min-w-0 flex-1 truncate text-sm font-bold">{topic.author?.username}</span>
+                <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${isEnded ? "bg-raised text-muted" : "bg-sun/15 text-sun"}`}><Clock size={14} />{formatTimeRemaining(topic.endsAt)}</span>
+              </header>
+              <h2 className="mt-3 text-lg font-extrabold leading-snug [overflow-wrap:anywhere]">{topic.title}</h2>
+              {topic.description && <p className="mt-1 text-sm leading-relaxed text-muted [overflow-wrap:anywhere]">{topic.description}</p>}
 
-                  <div className="space-y-2">
-                    {topic.options.map((option) => {
-                      const voteCount = option._count?.votes || 0;
-                      const percentage = totalVotes > 0 ? (voteCount / totalVotes) * 100 : 0;
-                      const isSelected = userVote === option.id;
-
-                      return (
-                        <button
-                          key={option.id}
-                          onClick={() => !isEnded && !isSelected && handleVote(topic.id, option.id)}
-                          disabled={isEnded || isSelected}
-                          className={`w-full text-left p-4 rounded-sm border-2 transition-all relative overflow-hidden ${
-                            isSelected
-                              ? "border-[#3B82F6] bg-[#1c1c1c]"
-                              : isEnded
-                              ? "border-[#303030] bg-[#181818] opacity-60 cursor-not-allowed"
-                              : "border-[#303030] bg-[#181818] hover:border-[#525252] hover:bg-[#141414] cursor-pointer"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between relative z-10">
-                            <div className="flex items-center gap-3 flex-1">
-                              {isSelected && <CheckCircle2 size={20} className="text-[#3B82F6]" />}
-                              <span className={`font-medium ${isSelected ? "text-white" : "text-[#dedede]"}`}>
-                                {option.text}
-                              </span>
-                            </div>
-                            <div className="text-sm text-[#a3a3a3]">
-                              {voteCount} votes ({percentage.toFixed(1)}%)
-                            </div>
-                          </div>
-                          {totalVotes > 0 && (
-                            <div
-                              className="absolute bottom-0 left-0 h-full bg-[#141414] transition-all duration-300"
-                              style={{ width: `${percentage}%` }}
-                            />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Comments Section */}
-                  <div className="mt-6 border-t border-[#303030] pt-4">
-                    <button
-                      onClick={() => toggleComments(topic.id)}
-                      className="flex items-center gap-2 text-[#a3a3a3] hover:text-white transition-colors mb-4"
-                    >
-                      <MessageCircle size={18} />
-                      <span className="text-sm font-medium">
-                        Bình luận {commentsByTopic[topic.id]?.length ? `(${commentsByTopic[topic.id].length})` : ""}
-                      </span>
+              <div className="mt-4 space-y-2">
+                {topic.options.map((option) => {
+                  const votes = option._count?.votes || 0;
+                  const share = totalVotes > 0 ? (votes / totalVotes) * 100 : 0;
+                  const picked = userVote === option.id;
+                  const leading = revealed && votes === most && most > 0;
+                  return (
+                    <button key={option.id} type="button" onClick={() => handleVote(topic.id, option.id)} disabled={isEnded || picked} aria-pressed={picked} className={`relative flex min-h-13 w-full items-center gap-3 overflow-hidden rounded-[18px] bg-raised px-4 py-2.5 text-left ${revealed ? "" : "hover:bg-line"} ${picked ? "ring-2 ring-inset ring-sun" : ""}`}>
+                      {revealed && <motion.span aria-hidden initial={{ scaleX: 0 }} animate={{ scaleX: share / 100 }} transition={{ type: "spring", stiffness: 120, damping: 20 }} className={`absolute inset-0 origin-left ${leading ? "bg-sun/35" : "bg-line-strong/50"}`} />}
+                      {picked && <CheckCircle2 size={19} className="pop-in relative shrink-0 text-sun" />}
+                      <span className="relative min-w-0 flex-1 text-[15px] font-semibold [overflow-wrap:anywhere]">{option.text}</span>
+                      {revealed && <span className="relative shrink-0 text-sm font-extrabold tabular-nums">{Math.round(share)}%<span className="sr-only">, {votes} phiếu</span></span>}
                     </button>
-
-                    {expandedTopics.has(topic.id) && (
-                      <div className="space-y-4">
-                        {/* Comments List */}
-                        {loadingComments[topic.id] ? (
-                          <div className="flex items-center justify-center py-8">
-                            <Loader2 size={24} className="animate-spin text-[#3B82F6]" />
-                          </div>
-                        ) : commentsByTopic[topic.id]?.length === 0 ? (
-                          <div className="text-center py-8 text-[#969696] text-sm">Chưa có bình luận nào</div>
-                        ) : (
-                          <div className="space-y-3">
-                            {commentsByTopic[topic.id]?.map((comment) => (
-                              <div key={comment.id} className="bg-[#181818] border border-[#303030] rounded-sm p-4">
-                                <div className="flex items-start gap-3">
-                                  <img
-                                    src={comment.author.avatarUrl || fallbackAvatar}
-                                    alt={comment.author.username}
-                                    className="w-10 h-10 rounded-full object-cover  "
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2 mb-1">
-                                      <span className="text-white font-semibold text-sm">{comment.author.username}</span>
-                                      <span className="text-[#969696] text-xs">{formatDateTime(comment.createdAt)}</span>
-                                    </div>
-                                    {comment.content && (
-                                      <p className="text-[#dedede] text-sm mb-2 whitespace-pre-wrap">{comment.content}</p>
-                                    )}
-                                    {comment.imageUrl && (
-                                      <div className="mt-2 rounded-lg overflow-hidden">
-                                        <img
-                                          src={comment.imageUrl}
-                                          alt="comment"
-                                          className="max-w-full max-h-96 object-contain rounded-lg border border-[#303030]"
-                                          onError={(e) => {
-                                            (e.target as HTMLImageElement).style.display = "none";
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Comment Input */}
-                        <div className="bg-[#181818] border border-[#303030] rounded-sm p-4 space-y-3">
-                          <textarea
-                            value={commentInputs[topic.id]?.content || ""}
-                            disabled={sendingComment[topic.id]}
-                            onChange={(e) =>
-                              setCommentInputs((prev) => ({
-                                ...prev,
-                                [topic.id]: { ...(prev[topic.id] || { content: "", imageUrl: "" }), content: e.target.value },
-                              }))
-                            }
-                            placeholder="Viết bình luận..."
-                            rows={3}
-                            className="w-full bg-transparent border border-[#303030] rounded-lg px-3 py-2 text-[#dedede] placeholder:text-[#858585] outline-none focus:border-[#3B82F6] transition-colors resize-none"
-                          />
-                          <div className="flex items-center gap-2">
-                            <ImageIcon size={18} className="text-[#969696]" />
-                            <input
-                              value={commentInputs[topic.id]?.imageUrl || ""}
-                              disabled={sendingComment[topic.id]}
-                              onChange={(e) =>
-                                setCommentInputs((prev) => ({
-                                  ...prev,
-                                  [topic.id]: { ...(prev[topic.id] || { content: "", imageUrl: "" }), imageUrl: e.target.value },
-                                }))
-                              }
-                              placeholder="URL ảnh (tùy chọn)"
-                              className="flex-1 bg-transparent border-b border-[#303030] px-2 py-1 text-[#dedede] placeholder:text-[#858585] outline-none focus:border-[#3B82F6] transition-colors"
-                            />
-                          </div>
-                          <button
-                            onClick={() => handleAddComment(topic.id)}
-                            disabled={sendingComment[topic.id]}
-                            aria-busy={!!sendingComment[topic.id]}
-                            aria-label={sendingComment[topic.id] ? "Đang xử lý bình luận" : "Gửi bình luận"}
-                            className="w-full px-4 py-2 bg-blue-500 text-white font-semibold rounded-lg   transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                          >
-                            {sendingComment[topic.id] ? (
-                              <Loader2 size={18} className="animate-spin" />
-                            ) : (
-                              <>
-                                <Send size={18} />
-                                Gửi bình luận
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Create Modal */}
-        {showCreateModal && (
-          <div
-            onClick={() => setShowCreateModal(false)}
-            className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="bg-[#141414] border border-[#303030] rounded-sm p-4 sm:p-6 w-full max-w-2xl max-h-[90dvh] overflow-y-auto"
-            >
-              <h2 className="text-white text-2xl font-bold mb-4">Tạo topic vote mới</h2>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="text-white text-sm font-semibold mb-2 block">Tiêu đề *</label>
-                  <input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Nhập tiêu đề topic..."
-                    className="w-full bg-[#181818] border border-[#303030] rounded-sm px-4 py-2 text-[#dedede] placeholder:text-[#858585] outline-none focus:border-[#3B82F6] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-white text-sm font-semibold mb-2 block">Mô tả (tùy chọn)</label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Nhập mô tả..."
-                    rows={3}
-                    className="w-full bg-[#181818] border border-[#303030] rounded-sm px-4 py-2 text-[#dedede] placeholder:text-[#858585] outline-none focus:border-[#3B82F6] transition-colors resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-white text-sm font-semibold mb-2 block">Lựa chọn * (tối thiểu 2)</label>
-                  <div className="space-y-2">
-                    {options.map((opt, index) => (
-                      <div key={index} className="flex items-center gap-2">
-                        <input
-                          value={opt}
-                          onChange={(e) => {
-                            const newOptions = [...options];
-                            newOptions[index] = e.target.value;
-                            setOptions(newOptions);
-                          }}
-                          placeholder={`Lựa chọn ${index + 1}...`}
-                          className="flex-1 bg-[#181818] border border-[#303030] rounded-sm px-4 py-2 text-[#dedede] placeholder:text-[#858585] outline-none focus:border-[#3B82F6] transition-colors"
-                        />
-                        {options.length > 2 && (
-                          <button
-                            onClick={() => removeOption(index)}
-                            className="px-3 py-2 bg-[#2a0f17] text-red-300 rounded-lg hover:bg-[#3a121c] transition-colors"
-                          >
-                            Xóa
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    {options.length < 10 && (
-                      <button
-                        onClick={addOption}
-                        className="w-full py-2 border-2 border-dashed border-[#303030] text-[#a3a3a3] rounded-sm hover:border-[#3B82F6] hover:text-[#3B82F6] transition-colors"
-                      >
-                        + Thêm lựa chọn
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-white text-sm font-semibold mb-2 block">Thời gian vote (giờ)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="168"
-                    value={durationHours}
-                    onChange={(e) => setDurationHours(Number(e.target.value))}
-                    className="w-full bg-[#181818] border border-[#303030] rounded-sm px-4 py-2 text-[#dedede] outline-none focus:border-[#3B82F6] transition-colors"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3 pt-4">
-                  <button
-                    onClick={handleCreate}
-                    disabled={creating}
-                    className="flex-1 px-4 py-3 bg-blue-500 text-white font-semibold rounded-sm   transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {creating ? <Loader2 size={20} className="animate-spin" /> : <Plus size={20} />}
-                    {creating ? "Đang tạo..." : "Tạo topic"}
-                  </button>
-                  <button
-                    onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-3 bg-[#2a0f17] text-red-300 font-semibold rounded-sm hover:bg-[#3a121c] transition-colors"
-                  >
-                    Hủy
-                  </button>
-                </div>
+                  );
+                })}
               </div>
-            </div>
-          </div>
-        )}
+
+              <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+                <span className="text-muted">{totalVotes} phiếu{!revealed && " · chọn để xem kết quả"}</span>
+                <button type="button" aria-expanded={expanded} onClick={() => toggleComments(topic.id)} className="-mr-2 flex h-11 items-center gap-2 rounded-full px-3 font-bold text-muted hover:bg-raised hover:text-white"><MessageCircle size={18} />Bình luận{comments?.length ? ` (${comments.length})` : ""}</button>
+              </div>
+
+              <AnimatePresence initial={false}>
+                {expanded && (
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={soft} className="overflow-hidden">
+                    <div className="space-y-4 pt-3">
+                      <form onSubmit={(event) => { event.preventDefault(); handleAddComment(topic.id); }} className="space-y-2 p-0.5">
+                        <div className="flex items-center gap-2">
+                          <input aria-label="Viết bình luận" value={commentInputs[topic.id]?.content || ""} disabled={sendingComment[topic.id]} onChange={(event) => setCommentInputs((prev) => ({ ...prev, [topic.id]: { ...(prev[topic.id] || { content: "", imageUrl: "" }), content: event.target.value } }))} placeholder="Góp một câu…" className="h-12 min-w-0 flex-1 rounded-full bg-raised px-5 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-inset focus:ring-sun" />
+                          <button type="submit" disabled={sendingComment[topic.id] || !(commentInputs[topic.id]?.content.trim() || commentInputs[topic.id]?.imageUrl.trim())} aria-busy={!!sendingComment[topic.id]} aria-label={sendingComment[topic.id] ? "Đang xử lý bình luận" : "Gửi bình luận"} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-strong disabled:bg-raised disabled:text-faint">{sendingComment[topic.id] ? <Loader2 size={19} className="animate-spin" /> : <Send size={19} />}</button>
+                        </div>
+                        <label className="flex items-center gap-2 rounded-full px-4 text-faint focus-within:ring-2 focus-within:ring-inset focus-within:ring-sun"><ImageIcon size={17} /><input aria-label="Đường dẫn ảnh" value={commentInputs[topic.id]?.imageUrl || ""} disabled={sendingComment[topic.id]} onChange={(event) => setCommentInputs((prev) => ({ ...prev, [topic.id]: { ...(prev[topic.id] || { content: "", imageUrl: "" }), imageUrl: event.target.value } }))} placeholder="Dán đường dẫn ảnh nếu có" className="h-10 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-faint" /></label>
+                      </form>
+                      {loadingComments[topic.id] ? <Loader2 aria-label="Đang tải bình luận" size={22} className="mx-auto my-4 animate-spin text-sun" /> : comments?.length === 0 ? <p className="pb-2 text-center text-sm text-muted">Chưa ai nói gì. Bạn mở lời đi.</p> : (
+                        <ul className="space-y-3">
+                          {comments?.map((comment) => (
+                            <li key={comment.id} className="message-in flex items-end gap-2.5">
+                              <Avatar src={comment.author.avatarUrl} name={comment.author.username} className="h-9 w-9 text-sm" />
+                              <div className="min-w-0 max-w-[85%] rounded-[20px] rounded-bl-[5px] bg-raised px-4 py-2.5">
+                                <div className="flex items-baseline gap-2"><span className="truncate text-sm font-bold">{comment.author.username}</span><time dateTime={comment.createdAt} title={fullTime(comment.createdAt)} className="shrink-0 text-xs text-faint">{relativeTime(comment.createdAt)}</time></div>
+                                {comment.content && <p className="mt-0.5 whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">{comment.content}</p>}
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                {comment.imageUrl && <img src={comment.imageUrl} alt="Ảnh trong bình luận" className="mt-2 max-h-80 max-w-full rounded-[14px] object-contain" onError={(event) => { event.currentTarget.style.display = "none"; }} />}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.article>
+          );
+        })}
       </div>
+
+      <Sheet
+        open={showCreateModal}
+        title="Bình chọn mới"
+        onClose={() => setShowCreateModal(false)}
+        footer={<button type="button" onClick={handleCreate} disabled={creating || !title.trim() || options.filter((option) => option.trim()).length < 2} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white hover:bg-brand-strong disabled:bg-raised disabled:text-faint">{creating && <Loader2 size={18} className="animate-spin" />}{creating ? "Đang tạo…" : "Tạo bình chọn"}</button>}
+      >
+        <div className="space-y-5 p-0.5">
+          <label className="block text-sm font-bold">Câu hỏi<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Trà sữa hay cà phê?" className={`${field} mt-1.5 font-normal`} /></label>
+          <label className="block text-sm font-bold">Nói thêm (không bắt buộc)<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} className={`${field} mt-1.5 resize-none font-normal`} /></label>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-bold">Lựa chọn, ít nhất 2</legend>
+            <div className="space-y-2">
+              {options.map((option, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <input aria-label={`Lựa chọn ${index + 1}`} value={option} onChange={(event) => setOptions(options.map((item, i) => (i === index ? event.target.value : item)))} placeholder={`Lựa chọn ${index + 1}`} className={field} />
+                  {options.length > 2 && <button type="button" aria-label={`Xoá lựa chọn ${index + 1}`} onClick={() => removeOption(index)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-danger"><X size={18} /></button>}
+                </div>
+              ))}
+              {options.length < 10 && <button type="button" onClick={addOption} className="flex h-12 w-full items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-line text-sm font-bold text-muted hover:border-sun hover:text-sun"><Plus size={17} />Thêm lựa chọn</button>}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-bold">Mở trong bao lâu</legend>
+            <div className="mb-2 grid grid-cols-4 gap-2">
+              {([[1, "1 giờ"], [24, "1 ngày"], [72, "3 ngày"], [168, "7 ngày"]] as const).map(([hours, label]) => <button key={hours} type="button" aria-pressed={durationHours === hours} onClick={() => setDurationHours(hours)} className={`h-11 rounded-full text-sm font-bold ${durationHours === hours ? "bg-sun text-ink" : "bg-raised hover:bg-line"}`}>{label}</button>)}
+            </div>
+            <label className="flex items-center gap-3 text-sm text-muted">Hoặc tự chọn số giờ<input type="number" min="1" max="168" value={durationHours} onChange={(event) => setDurationHours(Number(event.target.value))} className="h-11 w-24 rounded-full bg-raised px-4 text-fg outline-none focus:ring-2 focus:ring-sun" /></label>
+          </fieldset>
+        </div>
+      </Sheet>
     </div>
   );
 }

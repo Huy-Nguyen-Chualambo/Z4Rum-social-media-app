@@ -1,4 +1,5 @@
 "use client";
+import Avatar from "@/app/_components/Avatar";
 import { useEffect, useState } from "react";
 import { Loader2, Sparkles, Upload } from "lucide-react";
 import { z4chatAi, z4chatApi, type CharacterInput } from "@/lib/api/z4chatApi";
@@ -153,10 +154,10 @@ export default function CharacterForm({
       }
     >
       {/* Quick draft: the blank-page problem is why most people never finish a character. */}
-      <div className="mb-6 bg-[#3B82F6]/5 border border-[#3B82F6]/25 rounded-sm p-4">
+      <div className="mb-6 bg-violet/10 rounded-[22px] p-4">
         <div className="flex items-center gap-2 mb-2.5">
-          <Sparkles size={16} className="text-[#3B82F6]" />
-          <span className="text-[#dedede] text-sm font-bold">Tạo nhanh bằng AI</span>
+          <Sparkles size={16} className="text-sky" />
+          <span className="text-fg text-sm font-bold">Tạo nhanh bằng AI</span>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <TextInput
@@ -174,15 +175,11 @@ export default function CharacterForm({
             {generating ? <Loader2 size={16} className="animate-spin" /> : "Tạo nháp"}
           </PrimaryButton>
         </div>
-        <p className="text-[#969696] text-xs mt-2">Chỉ điền vào các ô còn trống, không ghi đè thứ bạn đã viết.</p>
+        <p className="text-faint text-xs mt-2">Chỉ điền vào các ô còn trống, không ghi đè thứ bạn đã viết.</p>
       </div>
 
       <div className="flex items-start gap-4 mb-5">
-        <img
-          src={form.avatarUrl || "https://avatars.githubusercontent.com/u/0?v=4"}
-          alt="avatar"
-          className="w-20 h-20 rounded-sm object-cover   shrink-0"
-        />
+        <Avatar src={form.avatarUrl} name={form.name} className="h-16 w-16 text-2xl" />
         <div className="flex-1 min-w-0">
           <input type="file" id="z4-avatar" accept="image/*" className="hidden" onChange={handleAvatar} />
           <GhostButton
@@ -196,7 +193,7 @@ export default function CharacterForm({
           {form.avatarUrl && (
             <button
               onClick={() => set("avatarUrl", "")}
-              className="ml-3 text-[#969696] hover:text-[#f87171] text-xs font-semibold"
+              className="ml-3 text-faint hover:text-danger text-xs font-semibold"
             >
               Xoá ảnh
             </button>
@@ -259,7 +256,7 @@ export default function CharacterForm({
         <TagInput value={form.tags || []} onChange={(tags) => set("tags", tags)} />
       </Field>
 
-      <div className="border-t border-[#303030] pt-5 mt-2">
+      <div className="border-t border-line pt-5 mt-2">
         <Toggle
           checked={Boolean(form.proactive)}
           onChange={(value) => set("proactive", value)}
@@ -275,17 +272,17 @@ export default function CharacterForm({
                   key={level}
                   type="button"
                   onClick={() => set("clinginess", level)}
-                  className={`flex-1 py-2 rounded-sm text-sm font-bold transition-all ${
+                  className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${
                     form.clinginess === level
-                      ? "bg-blue-500 border border-[#3B82F6]/50 text-white"
-                      : "border border-[#303030] text-[#a3a3a3] hover:bg-[#292929]"
+                      ? "bg-violet border border-violet text-ink"
+                      : "border border-line text-muted hover:bg-raised"
                   }`}
                 >
                   {level === 1 ? "Nhẹ" : level === 2 ? "Vừa" : "Nhiều"}
                 </button>
               ))}
             </div>
-            <p className="text-[#969696] text-xs mt-2">{CLINGINESS_LABEL[form.clinginess || 2]}</p>
+            <p className="text-faint text-xs mt-2">{CLINGINESS_LABEL[form.clinginess || 2]}</p>
           </Field>
         )}
 

@@ -53,11 +53,11 @@ export const SOURCE_LABEL: Record<MovieSource, string> = {
   nguonc: "Nguồn dự phòng",
 };
 export const chip =
-  "min-h-9 shrink-0 rounded-sm border px-3 text-xs font-semibold transition-colors";
-export const chipOn = "border-blue-500 bg-blue-500 text-white";
-export const chipOff = "border-[#303030] text-[#dedede] hover:bg-[#292929]";
+  "min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[13px] font-bold sm:min-h-10";
+export const chipOn = "bg-orange text-ink";
+export const chipOff = "bg-surface text-fg hover:bg-raised";
 export const quiet =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-sm border border-[#303030] px-3 text-sm hover:bg-[#292929] disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-raised px-4 text-sm font-bold hover:bg-line disabled:opacity-50";
 
 /** The catalog: search, shelves and a source the viewer can change. */
 export default function MovieBrowser({
@@ -178,7 +178,7 @@ export default function MovieBrowser({
       {notice && (
         <p
           role="status"
-          className="mb-3 rounded-sm border border-[#303030] bg-[#181818] px-3 py-2 text-sm text-[#dedede]"
+          className="mb-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg"
         >
           {notice}
         </p>
@@ -192,7 +192,7 @@ export default function MovieBrowser({
         onPick={onPick}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-1">
+        <div className="flex min-w-0 gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {shelves
             .filter(
               (shelf) =>
@@ -227,7 +227,7 @@ export default function MovieBrowser({
           {(Object.keys(SOURCE_LABEL) as MovieSource[]).map((item) => (
             <button
               key={item}
-              className={`${chip} ${item === source ? "border-[#858585] bg-[#292929] text-white" : chipOff}`}
+              className={`${chip} ${item === source ? "bg-line text-white" : chipOff}`}
               aria-pressed={item === source}
               onClick={() => chooseSource(item)}
             >
@@ -254,7 +254,7 @@ export default function MovieBrowser({
                     : { [kind]: value },
                 );
               }}
-              className="h-9 min-w-0 rounded-sm border border-[#303030] bg-[#101010] px-1.5 text-xs text-[#dedede] focus:border-blue-500"
+              className="h-11 min-w-0 rounded-[16px] bg-surface px-2.5 text-[13px] sm:h-10 text-fg focus:border-brand"
             >
               <option value="">{label}</option>
               {options
@@ -286,7 +286,7 @@ export default function MovieBrowser({
       </div>
       {error ? (
         <div className="mt-6 text-center">
-          <p role="alert" className="text-sm text-[#dedede]">
+          <p role="alert" className="text-sm text-fg">
             {error}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -305,11 +305,11 @@ export default function MovieBrowser({
         </div>
       ) : !loading && !movies.length ? (
         <div className="mt-6 text-center">
-          <p className="text-sm text-[#969696]">Không tìm thấy phim phù hợp.</p>
+          <p className="text-sm text-faint">Không tìm thấy phim phù hợp.</p>
           {sourceSwitch}
         </div>
       ) : (
-        <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(136px,1fr))]">
+        <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(136px,1fr))]">
           {movies.map((card) => (
             <button
               key={card.slug}
@@ -318,7 +318,7 @@ export default function MovieBrowser({
               className="group min-w-0 self-start text-left disabled:opacity-60"
               onClick={() => onPick(card)}
             >
-              <span className="relative block aspect-[2/3] overflow-hidden rounded-sm border border-[#292929] bg-[#1c1c1c] group-hover:border-blue-500">
+              <span className="relative block aspect-[2/3] overflow-hidden rounded-[20px] bg-raised transition-transform duration-500 ease-[var(--spring)] group-hover:-rotate-2 group-hover:scale-105">
                 {card.poster && (
                   <PosterImage
                     src={card.poster}
@@ -326,25 +326,25 @@ export default function MovieBrowser({
                   />
                 )}
                 {card.status && (
-                  <span className="absolute left-1 top-1 max-w-[calc(100%-8px)] truncate rounded-sm bg-black/80 px-1.5 py-0.5 text-[10px] text-[#ededed]">
+                  <span className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-full bg-black/80 px-2 py-0.5 text-[11px] text-fg">
                     {card.status}
                   </span>
                 )}
                 {(card.quality || card.language) && (
-                  <span className="absolute inset-x-1 bottom-1 truncate rounded-sm bg-black/80 px-1.5 py-0.5 text-[10px] text-[#dedede]">
+                  <span className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-full bg-black/80 px-2 py-0.5 text-[11px] text-fg">
                     {[card.quality, shortLanguage(card.language ?? "")]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                 )}
               </span>
-              <span className="mt-1 line-clamp-2 block text-[13px] font-semibold leading-snug text-[#dedede]">
+              <span className="mt-2 line-clamp-2 block text-[13px] font-semibold leading-snug text-fg">
                 {card.name}
               </span>
-              <span className="block text-xs text-[#858585]">
+              <span className="block text-xs text-faint">
                 {card.year}
                 {card.rating ? (
-                  <span className="ml-1.5 text-[#dedede]">
+                  <span className="ml-1.5 text-fg">
                     ★ {card.rating.toFixed(1)}
                   </span>
                 ) : null}
@@ -356,7 +356,7 @@ export default function MovieBrowser({
               <div
                 key={index}
                 aria-hidden
-                className="aspect-[2/3] animate-pulse rounded-sm bg-[#1c1c1c]"
+                className="aspect-[2/3] animate-pulse rounded-[20px] bg-raised"
               />
             ))}
         </div>
@@ -374,7 +374,7 @@ export default function MovieBrowser({
           </button>
         </div>
       )}
-      <p className="mt-4 text-[11px] text-[#858585]">
+      <p className="mt-4 text-[11px] text-faint">
         Phim do phimapi.com và phim.nguonc.com cung cấp, có thể kèm quảng cáo.
         Z4rum không lưu trữ phim. Phim 18+ đã được ẩn.
       </p>

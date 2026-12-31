@@ -135,17 +135,17 @@ export default function MovieSearchBox({
             }
           }}
           placeholder="Tên phim hoặc tên gốc…"
-          className="h-10 w-full rounded-sm border border-[#303030] bg-[#101010] px-3 text-base placeholder:text-[#858585] focus:border-blue-500 md:text-sm"
+          className="h-13 w-full rounded-full bg-surface px-5 text-base outline-none placeholder:text-faint focus:ring-2 focus:ring-orange md:text-sm"
         />
         {showing && (
           <div
             id={list}
             role="listbox"
             aria-label="Gợi ý phim"
-            className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-sm border border-[#303030] bg-[#181818] shadow-lg"
+            className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-[22px] border border-line bg-surface shadow-lg"
           >
             {message && (
-              <p className="px-3 py-2.5 text-sm text-[#969696]">{message}</p>
+              <p className="px-3 py-2.5 text-sm text-faint">{message}</p>
             )}
             {movies.map((card, index) => (
               <div
@@ -158,9 +158,9 @@ export default function MovieSearchBox({
                 onClick={() => {
                   if (!busy) choose(card);
                 }}
-                className={`flex min-h-12 cursor-pointer items-center gap-2.5 px-2 py-1.5 ${index === active ? "bg-[#292929]" : "hover:bg-[#292929]"}`}
+                className={`flex min-h-12 cursor-pointer items-center gap-2.5 px-2 py-1.5 ${index === active ? "bg-raised" : "hover:bg-raised"}`}
               >
-                <span className="block h-11 w-8 shrink-0 overflow-hidden rounded-sm bg-[#1c1c1c]">
+                <span className="block h-11 w-8 shrink-0 overflow-hidden rounded-xl bg-raised">
                   {card.poster && (
                     <PosterImage
                       src={card.poster}
@@ -169,10 +169,10 @@ export default function MovieSearchBox({
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-[#dedede]">
+                  <span className="block truncate text-sm font-semibold text-fg">
                     {card.name}
                   </span>
-                  <span className="block truncate text-xs text-[#858585]">
+                  <span className="block truncate text-xs text-faint">
                     {[card.originalName, card.year, card.status]
                       .filter(Boolean)
                       .join(" · ")}
@@ -185,7 +185,7 @@ export default function MovieSearchBox({
       </div>
       <button
         aria-label="Tìm"
-        className="flex h-10 w-11 shrink-0 items-center justify-center rounded-sm bg-blue-500 text-white"
+        className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-brand text-white"
       >
         <Search size={18} />
       </button>

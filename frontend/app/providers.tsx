@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { ToastProvider } from "@/lib/ui/toast";
 import { useSocketStore } from "@/lib/store/useSocketStore";
@@ -16,7 +17,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       return () => disconnect();
     }
   }, [token, connect, disconnect]);
-  return <ToastProvider>{children}</ToastProvider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>{children}</ToastProvider>
+    </MotionConfig>
+  );
 }
 
 

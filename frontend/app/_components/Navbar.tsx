@@ -1,103 +1,59 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LogIn, Menu } from "lucide-react";
 import { useAuthStore } from "@/lib/store/useAuthStore";
+import { accentBg, sections } from "@/lib/ui/sections";
+import Announcements from "./Announcements";
+import Avatar from "./Avatar";
+import Sheet from "./Sheet";
+import Weather from "./Weather";
 
-type CityKey = "hanoi" | "hcmc";
-
-type WeatherPayload = {
-  city: CityKey;
-  locationName: string;
-  country: string;
-  temperature: number | null;
-  description: string;
-  weatherCode: number | null;
-  isDay: "yes" | "no";
-};
-
-const CITY_OPTIONS: Array<{ value: CityKey; label: string }> = [
-  { value: "hanoi", label: "Ha Noi" },
-  { value: "hcmc", label: "TP.HCM" }
-];
-
-const SHORT_CITY_LABEL: Record<CityKey, string> = {
-  hanoi: "HN",
-  hcmc: "HCM"
-};
-
-const translateWeatherDescription = (description: string, isDay: "yes" | "no"): string => {
-  const normalized = description.toLowerCase();
-  if (/(thunder|storm)/.test(normalized)) return "Mưa dông";
-  if (/(heavy rain|torrential)/.test(normalized)) return "Mưa lớn";
-  if (/(rain|drizzle|shower)/.test(normalized)) return "Mưa";
-  if (/(partly cloudy)/.test(normalized)) return "Có mây";
-  if (/(cloud|overcast)/.test(normalized)) return "Nhiều mây";
-  if (/(fog|mist|haze)/.test(normalized)) return "Sương mù";
-  if (/(clear|sunny)/.test(normalized)) return isDay === "no" ? "Troi quang dem" : "Troi quang";
-  if (/(snow|sleet|hail)/.test(normalized)) return "Tuyết";
-  if (/(wind|breeze|gust)/.test(normalized)) return "Gió mạnh";
-  return "Thời tiết ổn định";
-};
+const never = () => () => {};
+const quick = [sections.explore, sections.messages];
+const more = [sections.vote, sections.profile, sections.messages, sections.explore];
 
 export default function Navbar() {
-  const { user } = useAuthStore();
-  const [city, setCity] = useState<CityKey>("hanoi");
-  const [weather, setWeather] = useState<WeatherPayload | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [isCompactSelect, setIsCompactSelect] = useState(false);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 640px)");
-    const syncCompact = () => setIsCompactSelect(mediaQuery.matches);
-    syncCompact();
-    mediaQuery.addEventListener("change", syncCompact);
-    return () => mediaQuery.removeEventListener("change", syncCompact);
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchWeather = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch(`/api/weather?city=${city}`, {
-          signal: controller.signal,
-          cache: "no-store"
-        });
-        if (!res.ok) throw new Error("Weather fetch failed");
-        const data = (await res.json()) as WeatherPayload;
-        setWeather(data);
-      } catch {
-        if (!controller.signal.aborted) {
-          setWeather(null);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchWeather();
-    return () => controller.abort();
-  }, [city]);
-
-  const localizedDescription = weather ? translateWeatherDescription(weather.description, weather.isDay) : "";
+  const pathname = usePathname();
+  const { user, token } = useAuthStore();
+  const mounted = useSyncExternalStore(never, () => true, () => false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const close = () => setMenuOpen(false);
 
   return (
-    <nav aria-label="Z4rum" className="pt-[env(safe-area-inset-top)] sticky top-0 z-40 border-b border-neutral-800 bg-[#101010]">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-3 px-4">
-        <a href="/home" className="flex items-baseline gap-3">
-          <span className="text-2xl font-black tracking-tighter">Z4rum<span className="text-blue-500">.</span></span>
-          <span className="hidden sm:inline text-xs text-neutral-400">Chỗ anh em lên tiếng.</span>
-        </a>
-        <div className="flex items-center gap-3 text-xs text-neutral-400">
-          <label className="sr-only" htmlFor="weather-city-select">Thành phố</label>
-          <select id="weather-city-select" value={city} onChange={(e) => setCity(e.target.value as CityKey)} className="bg-[#101010] py-2 text-neutral-300">
-            {CITY_OPTIONS.map((item) => <option key={item.value} value={item.value}>{isCompactSelect ? SHORT_CITY_LABEL[item.value] : item.label}</option>)}
-          </select>
-          <span title={localizedDescription}>{loading ? "…" : weather?.temperature != null ? `${weather.temperature}°C` : "—"}</span>
-          {user?.avatarUrl && <img src={user.avatarUrl} alt={user.username} className="h-7 w-7 rounded-sm object-cover" />}
+    <div className="sticky top-0 z-40 bg-ink pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4">
+        <Link href="/home" className="group flex items-center gap-3" aria-label="Z4rum, về trang chủ">
+          <span className="font-display text-2xl">Z4rum</span>
+          <span className="hidden rounded-[14px] rounded-bl-[4px] bg-sky px-3 py-1.5 text-xs font-bold text-ink transition-transform duration-300 group-hover:-rotate-3 sm:inline">Chỗ anh em lên tiếng</span>
+        </Link>
+        <div className="hidden md:block"><Weather /></div>
+        <div className="flex items-center gap-1 md:hidden">
+          {quick.map(({ name, icon: Icon, href }) => (
+            <Link key={href} href={href} aria-label={name} aria-current={pathname.startsWith(href) ? "page" : undefined} className={`flex h-11 w-11 items-center justify-center rounded-full ${pathname.startsWith(href) ? "bg-raised text-white" : "text-muted"}`}>
+              <Icon size={22} />
+            </Link>
+          ))}
+          <button type="button" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="flex h-11 w-11 items-center justify-center">
+            {mounted && user ? <Avatar src={user.avatarUrl} name={user.username} className="h-9 w-9 text-sm" /> : <Menu size={23} />}
+          </button>
         </div>
       </div>
-    </nav>
+      <Sheet open={menuOpen} title={user?.username || "Menu"} onClose={close}>
+        <div className="grid grid-cols-2 gap-3">
+          {more.map(({ name, icon: Icon, href, accent }) => (
+            <Link key={href} href={href} onClick={close} className={`flex h-24 flex-col justify-between rounded-[22px] p-3.5 font-bold text-ink transition-transform active:scale-95 ${accentBg[accent]}`}>
+              <Icon size={24} />{name}
+            </Link>
+          ))}
+        </div>
+        {mounted && !token && (
+          <Link href="/login" onClick={close} className="mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-brand font-bold text-white"><LogIn size={18} />Đăng nhập</Link>
+        )}
+        <div className="mb-3 mt-6 flex items-center justify-between gap-3"><h3 className="text-sm font-extrabold">Thông báo từ Bảnh</h3><Weather /></div>
+        <div className="[&_li]:bg-raised"><Announcements /></div>
+      </Sheet>
+    </div>
   );
 }

@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { messageApi } from "@/lib/api/messageApi";
 import { useToast } from "@/lib/ui/toast";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import Avatar from "@/app/_components/Avatar";
+import { ChatInput, MessageBubble } from "@/app/_components/ChatParts";
+import { userApi } from "@/lib/api/userApi";
 import RequireAuth from "@/app/_components/RequireAuth";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useSocketStore } from "@/lib/store/useSocketStore";
-
-const formatTime = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
 type DM = { id: string; content: string; senderId: string; receiverId?: string | null; createdAt: string };
 
@@ -21,7 +23,8 @@ export default function ChatPage() {
 
   const [messages, setMessages] = useState<DM[]>([]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [peer, setPeer] = useState<{ username: string; avatarUrl?: string } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const pageActiveRef = useRef(true);
 
@@ -50,9 +53,16 @@ export default function ChatPage() {
       push(e?.response?.data?.error || "Tải tin nhắn thất bại", "error");
     } finally {
       setLoading(false);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
     }
   };
+
+  useEffect(() => {
+    let active = true;
+    setPeer(null);
+    userApi.get(otherId).then((found) => active && setPeer(found)).catch(() => active && setPeer({ username: "Người dùng" }));
+    return () => { active = false; };
+  }, [otherId]);
 
   useEffect(() => {
     load();
@@ -69,7 +79,7 @@ export default function ChatPage() {
       // only append if this DM is with the opened user
       if ((m.senderId === otherId && m.receiverId === user?.id) || (m.senderId === user?.id && m.receiverId === otherId)) {
         setMessages((prev) => [...prev, m]);
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
         // mark as read if message is in this open thread and from other
         if (pageActiveRef.current && m.senderId === otherId) setLastRead(otherId, m.createdAt);
       }
@@ -106,47 +116,33 @@ export default function ChatPage() {
         const m = await messageApi.send(otherId, { content: text });
         setMessages((prev) => [...prev, m]);
       }
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 0);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
     } catch (e: any) {
       push(e?.response?.data?.error || "Gửi tin nhắn thất bại", "error");
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
+    <div className="px-3 py-4 sm:px-5">
       <RequireAuth />
-      <div className="mobile-chat-panel bg-[#141414] md:border border-[#303030] rounded-sm h-[70dvh] flex flex-col">
-        <div className="shrink-0 px-3 py-2 border-b border-[#292929] text-white font-semibold flex items-center gap-3">
-          <Link href="/messages" aria-label="Quay lại tin nhắn" className="flex min-h-11 min-w-11 items-center justify-center text-[#a3a3a3] hover:text-white">←</Link>
-          <span className="min-w-0 truncate">Tin nhắn với {otherId}</span>
+      <div className="mobile-chat-panel flex h-[calc(100dvh-96px)] flex-col overflow-hidden rounded-[26px] bg-surface">
+        <div className="flex shrink-0 items-center gap-1 px-2 py-2.5">
+          <Link href="/messages" aria-label="Quay lại tin nhắn" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-white"><ArrowLeft size={21} /></Link>
+          <Link href={`/users/${otherId}`} className="flex min-w-0 items-center gap-3 rounded-full py-1 pr-4 hover:bg-raised">
+            <Avatar src={peer?.avatarUrl} name={peer?.username} className="h-10 w-10 text-lg" />
+            <h1 className="truncate font-bold">{peer?.username ?? "Đang tải…"}</h1>
+          </Link>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 flex flex-col gap-2">
-          {messages.map((m) => {
-            const isMine = m.senderId === user?.id;
-            return (
-              <div key={m.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
-                <div className={`${isMine ? "bg-[#1c1c1c]" : "bg-[#1c1c1c]"} text-[#dedede] inline-block px-3 py-2 rounded-lg max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere]`}>{m.content}</div>
-                <div className="text-[#969696] text-xs mt-1 max-w-full [overflow-wrap:anywhere]">{isMine ? "Bạn" : otherId} · {formatTime(m.createdAt)}</div>
-              </div>
-            );
-          })}
-          {loading && <div className="text-[#a3a3a3]">Đang tải...</div>}
+        <div role="log" aria-label="Tin nhắn" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3">
+          {messages.map((m, index) => (
+            <MessageBubble key={m.id} mine={m.senderId === user?.id} content={m.content} createdAt={m.createdAt} followed={messages[index + 1]?.senderId === m.senderId} />
+          ))}
+          {loading && <Loader2 aria-label="Đang tải tin nhắn" className="m-auto animate-spin text-mint" />}
+          {!loading && !messages.length && <p className="m-auto text-sm text-muted">Chưa có tin nào. Gửi lời chào đi!</p>}
           <div ref={bottomRef} />
         </div>
-        <div className="chat-input-row shrink-0 p-3 border-t border-[#292929] flex items-center gap-2">
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") send(); }}
-            placeholder="Nhập tin nhắn"
-            aria-label="Tin nhắn"
-            className="min-w-0 min-h-11 flex-1 bg-transparent outline-none text-[#dedede] placeholder:text-[#858585] border-b border-[#303030] py-2"
-          />
-          <button onClick={send} className="min-h-11 shrink-0 px-4 py-2 bg-[#1c1c1c] text-white rounded-lg hover:bg-[#1c1c1c]">Gửi</button>
-        </div>
+        <ChatInput value={input} onChange={setInput} onSend={send} />
       </div>
     </div>
   );
 }
-
-

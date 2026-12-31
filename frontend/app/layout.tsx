@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Be_Vietnam_Pro, Dela_Gothic_One } from "next/font/google";
 import "./globals.css";
 import Sidebar from "./_components/Sidebar";
 import RightRail from "./_components/RightRail";
-import { announcements, type Announcement } from "@/lib/constants/announcements";
 import BottomNav from "./_components/BottomNav";
+import MatchListener from "./_components/MatchListener";
 import MobileViewport from "./_components/MobileViewport";
 import Navbar from "./_components/Navbar";
 import Providers from "./providers";
@@ -12,6 +13,10 @@ import ImmersiveSwitch from "./_components/ImmersiveSwitch";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
+
+const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
+/** Titles only: it shouts. */
+const loud = Dela_Gothic_One({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--font-loud" });
 
 export const metadata: Metadata = {
   applicationName: "Z4rum",
@@ -31,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#101010",
+  themeColor: "#0f1014",
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
@@ -42,29 +47,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={`${body.variable} ${loud.variable}`}>
       <body className="antialiased">
         <Providers>
           <Z4chatWatcher />
+          <MatchListener />
           <MobileViewport />
           <ImmersiveSwitch
             page={children}
             shell={
-              <div className="min-h-screen bg-[#101010] font-sans text-[#ededed] app-shell">
+              <div className="min-h-screen bg-ink font-sans text-fg app-shell">
                 <Navbar />
-                <div className="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)_280px] md:pt-0">
+                <div className="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-[232px_minmax(0,1fr)] lg:grid-cols-[232px_minmax(0,1fr)_300px]">
                   <div className="hidden md:block"><Sidebar /></div>
 
-                  <main id="main-content" className="min-w-0 min-h-screen md:border-x border-[#292929] w-full">
-                    <details className="lg:hidden border-b border-[#292929] px-4 py-2 text-xs text-neutral-400">
-                      <summary className="cursor-pointer font-semibold text-neutral-200">Thông báo từ Bảnh</summary>
-                      <div className="divide-y divide-neutral-800">
-                        {announcements.map((item: Announcement) => (
-                          <a key={item.title} href={item.link} target={item.link.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" className="block py-3 hover:text-blue-500">{item.title}</a>
-                        ))}
-                      </div>
-                    </details>
-
+                  <main id="main-content" className="min-h-screen w-full min-w-0">
                     {children}
                   </main>
                   <RightRail />
