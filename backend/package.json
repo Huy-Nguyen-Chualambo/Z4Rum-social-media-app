@@ -12,6 +12,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "npx prisma generate && tsc",
     "start": "node dist/server.js",
+    "seed:z4chat": "tsx prisma/seeds/z4chat/run.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "postinstall": "npx prisma migrate deploy"

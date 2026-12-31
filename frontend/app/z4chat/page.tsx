@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BookOpen, Loader2, MessageSquare, Plus, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, BookOpen, MessageSquare, Plus, Search, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { snappy } from "@/lib/ui/motion";
 import { sections } from "@/lib/ui/sections";
@@ -12,6 +12,7 @@ import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useZ4chatStore } from "@/lib/store/useZ4chatStore";
 import { useToast } from "@/lib/ui/toast";
 import { z4chatAi, z4chatApi } from "@/lib/api/z4chatApi";
+import { commonTags, matchesSearch } from "@/lib/z4chat/browse";
 import type { Z4Character, Z4SessionSummary, Z4Story } from "@/lib/z4chat/types";
 import CharacterCard from "./_components/CharacterCard";
 import CharacterForm from "./_components/CharacterForm";
@@ -38,6 +39,8 @@ export default function Z4chatHubPage() {
 
   const [tab, setTab] = useState<Tab>("characters");
   const [scope, setScope] = useState<Scope>("mine");
+  const [query, setQuery] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [characters, setCharacters] = useState<Z4Character[]>([]);
@@ -75,6 +78,9 @@ export default function Z4chatHubPage() {
       if (!pickedInitialTab.current) {
         pickedInitialTab.current = true;
         if (sessionList.length) setTab("sessions");
+        // Nothing of their own yet: show what is ready to chat with instead of an empty page.
+        const me = useAuthStore.getState().user?.id;
+        if (!characterList.some((item) => item.ownerId === me)) setScope("public");
       }
     } catch (error: any) {
       push(error?.response?.data?.error || "Không tải được Z4chat", "error");
@@ -147,8 +153,20 @@ export default function Z4chatHubPage() {
     }
   };
 
-  const visibleCharacters = mine(characters);
-  const visibleStories = mine(stories);
+  const scopedCharacters = mine(characters);
+  const scopedStories = mine(stories);
+  const tagChoices = commonTags(tab === "stories" ? scopedStories : scopedCharacters);
+  // A tag picked on one tab or scope may not exist on the next.
+  const activeTag = tag && tagChoices.includes(tag) ? tag : null;
+  const filtering = Boolean(query.trim() || activeTag);
+  const visibleCharacters = scopedCharacters.filter(
+    (item) =>
+      (!activeTag || item.tags.includes(activeTag)) && matchesSearch(query, [item.name, item.tagline, ...item.tags])
+  );
+  const visibleStories = scopedStories.filter(
+    (item) =>
+      (!activeTag || item.tags.includes(activeTag)) && matchesSearch(query, [item.title, item.synopsis, ...item.tags])
+  );
 
   return (
     <div className="pb-8">
@@ -226,8 +244,53 @@ export default function Z4chatHubPage() {
         </div>
       )}
 
+      {tab !== "sessions" && !loading && (tab === "characters" ? scopedCharacters : scopedStories).length > 6 && (
+        <div className="mb-4 space-y-3">
+          <label className="flex items-center gap-2.5 h-11 px-4 rounded-full bg-surface text-muted">
+            <Search size={16} className="shrink-0" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={tab === "characters" ? "Tìm theo tên hoặc thể loại" : "Tìm cốt truyện hoặc thể loại"}
+              aria-label={tab === "characters" ? "Tìm nhân vật" : "Tìm cốt truyện"}
+              className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-faint outline-none"
+            />
+          </label>
+          {tagChoices.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+              {[null, ...tagChoices].map((value) => (
+                <button
+                  key={value ?? "all"}
+                  onClick={() => setTag(value)}
+                  aria-pressed={activeTag === value}
+                  className={`shrink-0 h-11 px-4 rounded-full text-xs font-bold ${
+                    activeTag === value ? "bg-violet text-ink" : "bg-raised text-muted hover:text-white"
+                  }`}
+                >
+                  {value ?? "Tất cả"}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <div aria-label="Đang tải" className="grid gap-4 sm:grid-cols-2"><PostSkeleton /><PostSkeleton /></div>
+      ) : tab !== "sessions" && filtering && !(tab === "characters" ? visibleCharacters : visibleStories).length ? (
+        <div className="text-center text-muted text-sm py-10">
+          <p>Không có kết quả nào khớp.</p>
+          <button
+            onClick={() => {
+              setQuery("");
+              setTag(null);
+            }}
+            className="mt-3 h-11 px-5 rounded-full bg-raised text-white text-sm font-bold hover:bg-line"
+          >
+            Bỏ lọc
+          </button>
+        </div>
       ) : tab === "characters" ? (
         visibleCharacters.length ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -325,6 +388,7 @@ export default function Z4chatHubPage() {
       />
 
       <StartChatModal
+        key={startFor?.id ?? "none"}
         open={Boolean(startFor)}
         character={startFor}
         stories={stories}

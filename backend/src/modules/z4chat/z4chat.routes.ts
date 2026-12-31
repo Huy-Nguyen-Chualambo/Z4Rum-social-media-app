@@ -434,6 +434,7 @@ router.post("/sessions", async (req, res) => {
     }
     opening.push({ role: "assistant", content: character.greeting, kind: "opening" });
 
+    const startedAt = Date.now();
     const session = await prisma.chatSession.create({
       data: {
         userId,
@@ -442,7 +443,8 @@ router.post("/sessions", async (req, res) => {
         title: story ? `${character.name} · ${story.title}` : character.name,
         provider: str(req.body?.provider, 32) || undefined,
         model: str(req.body?.model, 120) || undefined,
-        messages: { create: opening },
+        // Messages are read back by time, and rows saved together would share one.
+        messages: { create: opening.map((item, index) => ({ ...item, createdAt: new Date(startedAt + index) })) },
       },
       include: {
         character: { select: CHARACTER_SELECT },
