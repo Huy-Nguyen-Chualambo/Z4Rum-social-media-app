@@ -11,7 +11,8 @@ router.use(authMiddleware);
 router.post("/start", async (req, res) => {
   const userId = (req as any).userId as string;
   const session = await matchService.join(userId);
-  res.json({ session });
+  // The full row names both people; the chat is anonymous.
+  res.json({ session: session && { id: session.id } });
 });
 
 router.post("/stop", async (req, res) => {

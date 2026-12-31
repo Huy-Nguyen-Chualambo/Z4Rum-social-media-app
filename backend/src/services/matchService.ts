@@ -116,6 +116,11 @@ class RedisQueue implements QueueDriver {
   }
 }
 
+/** After this long without a message, a chat isn't brought back on its own. */
+const RESUME_WITHIN_MS = 30 * 60 * 1000;
+/** Enough to fill the gap after a dropped connection, and most of a chat after a reload. */
+const RESUME_MESSAGES = 100;
+
 export class MatchService {
   private driver: QueueDriver;
   private prisma: PrismaClient;
@@ -151,6 +156,41 @@ export class MatchService {
 
   async leave(userId: string, mode: "normal" | "opposite" = "normal") {
     await this.driver.remove(userId, mode);
+  }
+
+  /**
+   * The chat to go back to after a dropped connection or a reload. A client that
+   * still knows its session names it; after a reload it can't, so the newest
+   * session counts, if it is still open and recently active.
+   */
+  async findResumable(userId: string, sessionId?: string) {
+    const session = await this.prisma.matchSession.findFirst({
+      where: { ...(sessionId ? { id: sessionId } : {}), OR: [{ userAId: userId }, { userBId: userId }] },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, status: true, startedAt: true },
+    });
+    if (!session || session.status !== "active") return null;
+    if (!sessionId) {
+      const last = await this.prisma.message.findFirst({
+        where: { sessionId: session.id },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      const activeAt = (last?.createdAt ?? session.startedAt).getTime();
+      if (Date.now() - activeAt > RESUME_WITHIN_MS) return null;
+    }
+    return session.id;
+  }
+
+  /** The latest messages, oldest first. */
+  async recentMessages(sessionId: string) {
+    const messages = await this.prisma.message.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: "desc" },
+      take: RESUME_MESSAGES,
+      select: { id: true, senderId: true, content: true, createdAt: true },
+    });
+    return messages.reverse();
   }
 
   async end(sessionId: string) {
