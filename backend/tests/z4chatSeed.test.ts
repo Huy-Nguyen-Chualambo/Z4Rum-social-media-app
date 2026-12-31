@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { packs, rows } from "../prisma/seeds/z4chat";
 
@@ -29,6 +31,13 @@ test("every field is filled in and fits what the edit form allows", () => {
 test("ids, names and titles are unique", () => {
   for (const values of [packs.map((p) => p.slug), packs.map((p) => p.character.name), packs.map((p) => p.story.title)]) {
     assert.equal(new Set(values).size, values.length);
+  }
+});
+
+test("every picture exists in the frontend", () => {
+  const root = path.join(__dirname, "../../frontend/public");
+  for (const { character, story } of rows) {
+    for (const url of [character.avatarUrl, story.coverUrl]) assert.ok(existsSync(path.join(root, url)), url);
   }
 });
 

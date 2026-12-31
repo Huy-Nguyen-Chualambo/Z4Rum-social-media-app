@@ -46,6 +46,7 @@ const STORY_SELECT = {
   id: true,
   ownerId: true,
   title: true,
+  coverUrl: true,
   synopsis: true,
   worldSetting: true,
   plotOutline: true,
@@ -248,6 +249,7 @@ router.post("/stories", async (req, res) => {
       data: {
         ownerId: userId,
         title,
+        coverUrl: nullableStr(req.body?.coverUrl, 500),
         synopsis: nullableStr(req.body?.synopsis, 2000),
         worldSetting: nullableStr(req.body?.worldSetting, 4000),
         plotOutline: nullableStr(req.body?.plotOutline, 4000),
@@ -291,6 +293,7 @@ router.put("/stories/:id", async (req, res) => {
       if (!title) return res.status(400).json({ error: "Tên cốt truyện không được để trống" });
       data.title = title;
     }
+    if (req.body?.coverUrl !== undefined) data.coverUrl = nullableStr(req.body.coverUrl, 500);
     if (req.body?.synopsis !== undefined) data.synopsis = nullableStr(req.body.synopsis, 2000);
     if (req.body?.worldSetting !== undefined) data.worldSetting = nullableStr(req.body.worldSetting, 4000);
     if (req.body?.plotOutline !== undefined) data.plotOutline = nullableStr(req.body.plotOutline, 4000);

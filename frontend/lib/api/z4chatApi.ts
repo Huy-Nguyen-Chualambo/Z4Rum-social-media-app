@@ -30,6 +30,7 @@ export type CharacterInput = {
 
 export type StoryInput = {
   title: string;
+  coverUrl?: string;
   synopsis?: string;
   worldSetting?: string;
   plotOutline?: string;

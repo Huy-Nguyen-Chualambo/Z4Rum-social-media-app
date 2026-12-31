@@ -42,6 +42,7 @@ export type Z4Story = {
   ownerId: string;
   owner?: OwnerRef;
   title: string;
+  coverUrl?: string | null;
   synopsis?: string | null;
   worldSetting?: string | null;
   plotOutline?: string | null;

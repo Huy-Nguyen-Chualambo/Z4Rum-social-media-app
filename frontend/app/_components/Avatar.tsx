@@ -23,7 +23,7 @@ export default function Avatar({
   const shape = `${className} shrink-0 rounded-[34%]`;
   if (src && broken !== src)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={label} onError={() => setBroken(src)} className={`${shape} bg-raised object-cover`} />;
+    return <img src={src} alt={label} loading="lazy" onError={() => setBroken(src)} className={`${shape} bg-raised object-cover`} />;
   return (
     <span role="img" aria-label={label} className={`${shape} ${accentBg[pick(label)]} inline-flex select-none items-center justify-center font-extrabold uppercase text-ink`}>
       {Array.from(label)[0]}

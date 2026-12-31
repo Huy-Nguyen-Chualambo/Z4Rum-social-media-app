@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, Upload } from "lucide-react";
 import { z4chatAi, z4chatApi, type StoryInput } from "@/lib/api/z4chatApi";
+import { uploadImage } from "@/lib/utils/cloudinary";
 import { useToast } from "@/lib/ui/toast";
 import type { Z4Story } from "@/lib/z4chat/types";
 import Modal from "./Modal";
+import StoryCover from "./StoryCover";
 import { Field, GhostButton, PrimaryButton, TagInput, TextArea, TextInput, Toggle } from "./FormBits";
 
 const EMPTY: StoryInput = {
   title: "",
+  coverUrl: "",
   synopsis: "",
   worldSetting: "",
   plotOutline: "",
@@ -21,6 +24,7 @@ const EMPTY: StoryInput = {
 
 const fromStory = (story: Z4Story): StoryInput => ({
   title: story.title,
+  coverUrl: story.coverUrl || "",
   synopsis: story.synopsis || "",
   worldSetting: story.worldSetting || "",
   plotOutline: story.plotOutline || "",
@@ -47,6 +51,7 @@ export default function StoryForm({
   const [brief, setBrief] = useState("");
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -81,6 +86,19 @@ export default function StoryForm({
       push(error?.message || "Tạo nháp thất bại", "error");
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleCover = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      set("coverUrl", await uploadImage(file));
+    } catch (error: any) {
+      push(error?.message || "Tải ảnh thất bại", "error");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -140,6 +158,29 @@ export default function StoryForm({
           <PrimaryButton onClick={handleGenerate} disabled={generating} className="shrink-0">
             {generating ? <Loader2 size={16} className="animate-spin" /> : "Tạo nháp"}
           </PrimaryButton>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 mb-5">
+        <StoryCover src={form.coverUrl} className="h-20 w-[120px] shrink-0 rounded-[18px]" />
+        <div className="min-w-0 flex-1">
+          <input type="file" id="z4-cover" accept="image/*" className="hidden" onChange={handleCover} />
+          <GhostButton
+            onClick={() => document.getElementById("z4-cover")?.click()}
+            disabled={uploading}
+            className="flex items-center gap-2 text-sm"
+          >
+            {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+            {uploading ? "Đang tải…" : "Đổi ảnh bìa"}
+          </GhostButton>
+          {form.coverUrl && (
+            <button
+              onClick={() => set("coverUrl", "")}
+              className="mt-2 ml-3 text-faint hover:text-danger text-xs font-semibold"
+            >
+              Xoá ảnh
+            </button>
+          )}
         </div>
       </div>
 

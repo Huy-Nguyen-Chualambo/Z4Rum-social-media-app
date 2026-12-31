@@ -13,14 +13,29 @@ for (let i = 0; i < Math.max(modern.length, historical.length, fantasy.length); 
 const EPOCH = Date.UTC(2025, 0, 1);
 const OWNER_EMAIL = "library@z4chat.invalid";
 
+/** Pictures are served by the frontend, from public/z4chat-library. */
+const picture = (folder: "characters" | "stories", slug: string) => `/z4chat-library/${folder}/${slug}.webp`;
+
 /** Column values for every row, in the limits the API routes enforce. */
 export const rows = packs.map(({ slug, tags, character, story }, index) => {
   const { plot, ...storyFields } = story;
   const at = new Date(EPOCH - index * 60_000);
   const shared = { tags, isPublic: true, createdAt: at, updatedAt: at };
   return {
-    character: { id: `z4c-${slug}`, ...character, ...shared, proactive: true },
-    story: { id: `z4s-${slug}`, ...storyFields, plotOutline: plot.map((beat) => `- ${beat}`).join("\n"), ...shared },
+    character: {
+      id: `z4c-${slug}`,
+      ...character,
+      ...shared,
+      avatarUrl: picture("characters", slug),
+      proactive: true,
+    },
+    story: {
+      id: `z4s-${slug}`,
+      ...storyFields,
+      ...shared,
+      coverUrl: picture("stories", slug),
+      plotOutline: plot.map((beat) => `- ${beat}`).join("\n"),
+    },
   };
 });
 

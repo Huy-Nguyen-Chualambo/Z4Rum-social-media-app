@@ -19,7 +19,7 @@ export default function CharacterCard({
   return (
     <div className="bubble-in flex flex-col rounded-[26px] bg-surface p-4">
       <div className="flex items-start gap-3.5 mb-3">
-        <Avatar src={character.avatarUrl} name={character.name} className="h-14 w-14 text-2xl" />
+        <Avatar src={character.avatarUrl} name={character.name} className="h-20 w-20 text-3xl" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h3 className="text-white font-bold truncate">{character.name}</h3>

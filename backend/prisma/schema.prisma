@@ -205,6 +205,7 @@ model Story {
   owner        User     @relation("Z4Stories", fields: [ownerId], references: [id])
   ownerId      String
   title        String
+  coverUrl     String?
   synopsis     String?
   worldSetting String?
   plotOutline  String?

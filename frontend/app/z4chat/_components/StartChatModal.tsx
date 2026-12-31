@@ -1,10 +1,11 @@
 "use client";
 import Avatar from "@/app/_components/Avatar";
 import { useState } from "react";
-import { BookOpen, Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { bestStoriesFirst, isGoodFit } from "@/lib/z4chat/browse";
 import type { Z4Character, Z4Story } from "@/lib/z4chat/types";
 import Modal from "./Modal";
+import StoryCover from "./StoryCover";
 import { GhostButton, PrimaryButton } from "./FormBits";
 
 /**
@@ -79,27 +80,27 @@ export default function StartChatModal({
           <button
             key={story.id}
             onClick={() => setStoryId(story.id)}
-            className={`w-full text-left p-4 rounded-xl border transition-all ${
+            className={`flex w-full items-center gap-3.5 text-left p-3 rounded-xl border transition-all ${
               storyId === story.id
                 ? "border-violet bg-violet/15"
                 : "border-line hover:bg-raised/60"
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <BookOpen size={16} className="text-sky shrink-0" />
-              <span className="text-white font-semibold text-sm truncate">{story.title}</span>
-              {isGoodFit(character, story) && (
-                <span className="ml-auto shrink-0 rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold text-ink">
-                  Hợp nhất
-                </span>
+            <StoryCover src={story.coverUrl} className="h-[72px] w-[92px] shrink-0 rounded-[14px]" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-white font-semibold text-sm truncate">{story.title}</span>
+                {isGoodFit(character, story) && (
+                  <span className="ml-auto shrink-0 rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold text-ink">
+                    Hợp nhất
+                  </span>
+                )}
+              </div>
+              {story.synopsis && <p className="text-faint text-xs mt-1 line-clamp-2">{story.synopsis}</p>}
+              {story.userRoleName && (
+                <p className="text-faint text-xs mt-1 truncate">Bạn vào vai: {story.userRoleName}</p>
               )}
             </div>
-            {story.synopsis && (
-              <p className="text-faint text-xs mt-1 ml-[26px] line-clamp-2">{story.synopsis}</p>
-            )}
-            {story.userRoleName && (
-              <p className="text-faint text-xs mt-1 ml-[26px]">Bạn vào vai: {story.userRoleName}</p>
-            )}
           </button>
         ))}
 

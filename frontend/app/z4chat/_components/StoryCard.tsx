@@ -1,6 +1,7 @@
 "use client";
-import { BookOpen, Pencil, Trash2, UserSquare } from "lucide-react";
+import { Pencil, Trash2, UserSquare } from "lucide-react";
 import type { Z4Story } from "@/lib/z4chat/types";
+import StoryCover from "./StoryCover";
 
 export default function StoryCard({
   story,
@@ -15,10 +16,9 @@ export default function StoryCard({
 }) {
   return (
     <div className="bubble-in flex flex-col rounded-[26px] bg-surface p-4">
+      {story.coverUrl && <StoryCover src={story.coverUrl} className="mb-3.5 aspect-[3/2] w-full rounded-[18px]" />}
       <div className="flex items-start gap-3 mb-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[34%] bg-violet text-ink shrink-0">
-          <BookOpen size={20} />
-        </div>
+        {!story.coverUrl && <StoryCover className="h-11 w-11 shrink-0 rounded-[34%]" />}
         <div className="min-w-0 flex-1">
           <h3 className="text-white font-bold truncate">{story.title}</h3>
           {story.synopsis && (
