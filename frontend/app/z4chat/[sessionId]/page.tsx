@@ -3,7 +3,7 @@ import Avatar from "@/app/_components/Avatar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Brain, Cpu, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Brain, Loader2, RefreshCw } from "lucide-react";
 import RequireAuth from "../../_components/RequireAuth";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useZ4chatStore } from "@/lib/store/useZ4chatStore";
@@ -14,7 +14,6 @@ import type { Z4ChatContext, Z4Memory, Z4Message, Z4Session } from "@/lib/z4chat
 import ChatBubble from "../_components/ChatBubble";
 import ChatComposer from "../_components/ChatComposer";
 import MemoryPanel from "../_components/MemoryPanel";
-import ModelPicker from "../_components/ModelPicker";
 
 /** Turns sent verbatim with each request - tier 3 of the memory stack. */
 const HISTORY_TURNS = 24;
@@ -52,7 +51,6 @@ export default function Z4chatSessionPage() {
   const [repeatIds, setRepeatIds] = useState<string[]>([]);
   const [compacting, setCompacting] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(false);
 
   const messagesRef = useRef<Z4Message[]>([]);
   const streamedRef = useRef("");
@@ -329,16 +327,6 @@ export default function Z4chatSessionPage() {
     }
   };
 
-  const handlePickModel = async (provider: string, model: string) => {
-    if (!session) return;
-    setSession((prev) => (prev ? { ...prev, provider, model } : prev));
-    try {
-      await z4chatApi.sessions.setModel(session.id, { provider, model });
-    } catch (err: any) {
-      push(err?.response?.data?.error || "Không lưu được lựa chọn model", "error");
-    }
-  };
-
   // --- render ---------------------------------------------------------------
 
   if (loading) {
@@ -409,15 +397,6 @@ export default function Z4chatSessionPage() {
           >
             {compacting ? <Loader2 size={15} className="animate-spin" /> : <Brain size={15} />}
             <span className="hidden sm:inline text-xs font-bold">Đang nhớ gì?</span>
-          </button>
-
-          <button
-            onClick={() => setModelOpen(true)}
-            className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-full bg-raised text-muted hover:text-white hover:bg-line transition-colors shrink-0"
-            title={`AI đang dùng: ${session.provider} · ${session.model}`}
-            aria-label="Chọn AI"
-          >
-            <Cpu size={15} />
           </button>
         </div>
 
@@ -490,14 +469,6 @@ export default function Z4chatSessionPage() {
         onClose={() => setMemoryOpen(false)}
         onMemoriesChange={setMemories}
         onCompactNow={() => compact(true)}
-      />
-
-      <ModelPicker
-        open={modelOpen}
-        provider={session.provider}
-        model={session.model}
-        onClose={() => setModelOpen(false)}
-        onPick={handlePickModel}
       />
     </div>
   );

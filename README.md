@@ -220,12 +220,12 @@ Create `frontend/.env.local`:
 NEXT_PUBLIC_API_URL=http://localhost:4000
 NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
 
-# Z4chat needs at least one of these
+# Z4chat needs at least one of these. OpenAI (gpt-6-luna) is the default
+OPENAI_API_KEY=
 OPENROUTER_API_KEY=
 GEMINI_API_KEY=
 GROQ_API_KEY=
 DEEPSEEK_API_KEY=
-OPENAI_API_KEY=
 ```
 
 Set up the database, then run each app in its own terminal:

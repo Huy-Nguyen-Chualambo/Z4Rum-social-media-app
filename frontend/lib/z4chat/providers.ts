@@ -8,16 +8,27 @@
 
 export type ProviderId = "openrouter" | "gemini" | "groq" | "deepseek" | "openai";
 
+type ModelDef = {
+  id: string;
+  label: string;
+  /**
+   * OpenAI reasoning models take a different body: `max_completion_tokens`
+   * instead of `max_tokens`, and no custom sampling. Reasoning is switched off
+   * for them because its hidden tokens are billed as output and count against
+   * the reply's token cap.
+   */
+  reasoning?: boolean;
+};
+
 type ProviderDef = {
   id: ProviderId;
   label: string;
   baseUrl: string;
   envKeys: string[];
-  models: Array<{ id: string; label: string }>;
+  models: ModelDef[];
   /**
    * Guards against a key that is present but obviously belongs to a different
-   * provider - the repo currently has an OpenRouter key sitting in
-   * OPENAI_API_KEY, which would otherwise show up as a working OpenAI provider
+   * provider - an OpenRouter key pasted into OPENAI_API_KEY would otherwise show up as a working OpenAI provider
    * and fail on first use.
    */
   isPlausibleKey?: (key: string) => boolean;
@@ -29,7 +40,19 @@ const openRouterHeaders = (): Record<string, string> => ({
   "X-Title": process.env.OPENROUTER_SITE_NAME || "Z4rum",
 });
 
+// Order matters: it is the failover order, and the first configured provider
+// answers calls that name none (character/story drafts).
 const PROVIDERS: ProviderDef[] = [
+  {
+    id: "openai",
+    label: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    envKeys: ["OPENAI_API_KEY"],
+    isPlausibleKey: (key) => !key.startsWith("sk-or-"),
+    models: [
+      { id: "gpt-6-luna", label: "GPT-6 Luna", reasoning: true },
+    ],
+  },
   {
     id: "openrouter",
     label: "OpenRouter",
@@ -76,17 +99,6 @@ const PROVIDERS: ProviderDef[] = [
       { id: "deepseek-reasoner", label: "DeepSeek Reasoner" },
     ],
   },
-  {
-    id: "openai",
-    label: "OpenAI",
-    baseUrl: "https://api.openai.com/v1",
-    envKeys: ["OPENAI_API_KEY"],
-    isPlausibleKey: (key) => !key.startsWith("sk-or-"),
-    models: [
-      { id: "gpt-4o-mini", label: "GPT-4o mini" },
-      { id: "gpt-4o", label: "GPT-4o" },
-    ],
-  },
 ];
 
 const keyFor = (def: ProviderDef): string | null => {
@@ -97,8 +109,8 @@ const keyFor = (def: ProviderDef): string | null => {
   return null;
 };
 
-export const DEFAULT_PROVIDER: ProviderId = "openrouter";
-export const DEFAULT_MODEL = "openai/gpt-4o-mini";
+export const DEFAULT_PROVIDER: ProviderId = "openai";
+export const DEFAULT_MODEL = "gpt-6-luna";
 
 /** Provider list for the UI: which ones have a usable key, and their models. */
 export function listProviders() {
@@ -106,7 +118,7 @@ export function listProviders() {
     id: def.id,
     label: def.label,
     available: Boolean(keyFor(def)),
-    models: def.models,
+    models: def.models.map(({ id, label }) => ({ id, label })),
   }));
 }
 
@@ -160,6 +172,20 @@ function pickModel(def: ProviderDef, requested: string | undefined, isPreferred:
   return isPreferred ? requested : def.models[0].id;
 }
 
+/** Length and sampling fields, in the shape `model` accepts. */
+function tuningFor(def: ProviderDef, model: string, options: CallOptions): Record<string, unknown> {
+  const maxTokens = options.maxTokens ?? 700;
+  if (def.models.some((item) => item.id === model && item.reasoning)) {
+    return { max_completion_tokens: maxTokens, reasoning_effort: "none" };
+  }
+  return {
+    temperature: options.temperature ?? 0.9,
+    max_tokens: maxTokens,
+    frequency_penalty: options.frequencyPenalty ?? 0.6,
+    presence_penalty: options.presencePenalty ?? 0.5,
+  };
+}
+
 async function callOne(def: ProviderDef, model: string, options: CallOptions): Promise<Response> {
   const key = keyFor(def);
   if (!key) throw new ProviderError(def.id, 500, `Thiếu API key cho ${def.label}`);
@@ -174,10 +200,7 @@ async function callOne(def: ProviderDef, model: string, options: CallOptions): P
     body: JSON.stringify({
       model,
       messages: options.messages,
-      temperature: options.temperature ?? 0.9,
-      max_tokens: options.maxTokens ?? 700,
-      frequency_penalty: options.frequencyPenalty ?? 0.6,
-      presence_penalty: options.presencePenalty ?? 0.5,
+      ...tuningFor(def, model, options),
       ...(options.stream ? { stream: true } : {}),
       ...(options.json ? { response_format: { type: "json_object" } } : {}),
     }),
@@ -199,17 +222,24 @@ async function callOne(def: ProviderDef, model: string, options: CallOptions): P
 export type CallResult = { response: Response; provider: ProviderId; model: string };
 
 /**
- * Call the first provider that answers. Failing over on 4xx would be pointless
+ * Call the first provider that answers. With an OpenAI key configured, every
+ * call is pinned to DEFAULT_MODEL to keep costs down, whatever the session has
+ * stored; the other providers are only a fallback. Failing over on 4xx would be pointless
  * for a malformed request, but a bad/exhausted key also shows up as 401/402/429
  * - so we retry on everything except 400, which is genuinely our bug.
  */
 export async function callChat(preferred: string | undefined, options: CallOptions): Promise<CallResult> {
+  if (resolveChain(DEFAULT_PROVIDER)[0]?.id === DEFAULT_PROVIDER) {
+    preferred = DEFAULT_PROVIDER;
+    options = { ...options, model: DEFAULT_MODEL };
+  }
+
   const chain = resolveChain(preferred);
   if (!chain.length) {
     throw new ProviderError(
       "none",
       500,
-      "Chưa cấu hình API key nào. Thêm OPENROUTER_API_KEY (hoặc GEMINI/GROQ/DEEPSEEK) vào .env.local."
+      "Chưa cấu hình API key nào. Thêm OPENAI_API_KEY (hoặc OPENROUTER/GEMINI/GROQ/DEEPSEEK) vào .env.local."
     );
   }
 

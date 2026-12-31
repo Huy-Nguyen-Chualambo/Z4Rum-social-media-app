@@ -164,7 +164,7 @@ export default function Z4chatHubPage() {
           <AlertTriangle size={18} className="text-[#fbbf24] shrink-0 mt-0.5" />
           <p className="text-[#fcd34d] text-[13px] leading-relaxed">
             Chưa cấu hình API key nào nên nhân vật chưa trả lời được. Thêm{" "}
-            <code className="text-[#fef3c7]">OPENROUTER_API_KEY</code> (hoặc GEMINI / GROQ / DEEPSEEK / OPENAI) vào{" "}
+            <code className="text-[#fef3c7]">OPENAI_API_KEY</code> (hoặc OPENROUTER / GEMINI / GROQ / DEEPSEEK) vào{" "}
             <code className="text-[#fef3c7]">frontend/.env.local</code> rồi khởi động lại là xong. Việc tạo nhân vật và
             cốt truyện vẫn dùng bình thường.
           </p>
