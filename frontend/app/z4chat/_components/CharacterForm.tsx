@@ -1,7 +1,7 @@
 "use client";
 import Avatar from "@/app/_components/Avatar";
 import { useEffect, useState } from "react";
-import { Loader2, Upload } from "@/lib/ui/icons";
+import { Loader2, Sparkles, Upload } from "lucide-react";
 import { z4chatAi, z4chatApi, type CharacterInput } from "@/lib/api/z4chatApi";
 import { uploadImage } from "@/lib/utils/cloudinary";
 import { useToast } from "@/lib/ui/toast";
@@ -154,8 +154,9 @@ export default function CharacterForm({
       }
     >
       {/* Quick draft: the blank-page problem is why most people never finish a character. */}
-      <div className="mb-6 rounded-md border border-line p-4">
+      <div className="mb-6 bg-violet/10 rounded-[22px] p-4">
         <div className="flex items-center gap-2 mb-2.5">
+          <Sparkles size={16} className="text-sky" />
           <span className="text-fg text-sm font-bold">Tạo nhanh bằng AI</span>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -271,9 +272,9 @@ export default function CharacterForm({
                   key={level}
                   type="button"
                   onClick={() => set("clinginess", level)}
-                  className={`flex-1 py-2 rounded-md text-sm font-bold transition-all ${
+                  className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${
                     form.clinginess === level
-                      ? "bg-brand border border-brand text-white"
+                      ? "bg-violet border border-violet text-ink"
                       : "border border-line text-muted hover:bg-raised"
                   }`}
                 >

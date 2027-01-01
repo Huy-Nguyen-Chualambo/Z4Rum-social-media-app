@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "@/lib/ui/icons";
+import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/lib/store/useAuthStore";
-import PageHeader from "../_components/PageHeader";
+import { sections } from "@/lib/ui/sections";
+import PageBubble from "../_components/PageBubble";
 import { createRoom } from "@/lib/theater/roomSocket";
 import type { FilmChoice } from "@/lib/theater/types";
 import { watchPath } from "@/lib/theater/watchLink";
@@ -43,13 +44,14 @@ export default function TheaterPage() {
   const message = problem || notice;
   return (
     <div>
-      <PageHeader title="Z4theater" />
-      <p className="px-4 pb-4 pt-4 text-[15px] leading-normal text-muted sm:px-5">Chọn phim là xem được ngay. Đăng nhập để mở phòng riêng, gửi link và xem cùng bạn bè.</p>
+      <PageBubble section={sections.theater} title="Z4theater">
+        Chọn phim là xem được ngay. Đăng nhập để mở phòng riêng, gửi link và xem cùng bạn bè.
+      </PageBubble>
       <section className="px-4 pb-6 sm:px-5">
         {message && (
           <p
             role="alert"
-            className="mb-3 rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+            className="mb-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg"
           >
             {message}
           </p>

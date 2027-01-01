@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { messageApi } from "@/lib/api/messageApi";
 import { useToast } from "@/lib/ui/toast";
-import { ArrowLeft, Loader2 } from "@/lib/ui/icons";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import Avatar from "@/app/_components/Avatar";
 import { ChatInput, MessageBubble } from "@/app/_components/ChatParts";
 import { userApi } from "@/lib/api/userApi";
@@ -123,12 +123,12 @@ export default function ChatPage() {
   };
 
   return (
-    <div>
+    <div className="px-3 py-4 sm:px-5">
       <RequireAuth />
-      <div className="mobile-chat-panel flex h-dvh flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-2">
-          <Link href="/messages" aria-label="Quay lại tin nhắn" className="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-white"><ArrowLeft size={21} /></Link>
-          <Link href={`/users/${otherId}`} className="flex min-w-0 items-center gap-3 py-1 pr-4">
+      <div className="mobile-chat-panel flex h-[calc(100dvh-96px)] flex-col overflow-hidden rounded-[26px] bg-surface">
+        <div className="flex shrink-0 items-center gap-1 px-2 py-2.5">
+          <Link href="/messages" aria-label="Quay lại tin nhắn" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-white"><ArrowLeft size={21} /></Link>
+          <Link href={`/users/${otherId}`} className="flex min-w-0 items-center gap-3 rounded-full py-1 pr-4 hover:bg-raised">
             <Avatar src={peer?.avatarUrl} name={peer?.username} className="h-10 w-10 text-lg" />
             <h1 className="truncate font-bold">{peer?.username ?? "Đang tải…"}</h1>
           </Link>
@@ -137,7 +137,7 @@ export default function ChatPage() {
           {messages.map((m, index) => (
             <MessageBubble key={m.id} mine={m.senderId === user?.id} content={m.content} createdAt={m.createdAt} followed={messages[index + 1]?.senderId === m.senderId} />
           ))}
-          {loading && <Loader2 aria-label="Đang tải tin nhắn" className="m-auto animate-spin text-sky" />}
+          {loading && <Loader2 aria-label="Đang tải tin nhắn" className="m-auto animate-spin text-mint" />}
           {!loading && !messages.length && <p className="m-auto text-sm text-muted">Chưa có tin nào. Gửi lời chào đi!</p>}
           <div ref={bottomRef} />
         </div>

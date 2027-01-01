@@ -1,10 +1,13 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search } from "@/lib/ui/icons";
+import { motion } from "framer-motion";
+import { Search } from "lucide-react";
 import Avatar from "@/app/_components/Avatar";
-import PageHeader from "@/app/_components/PageHeader";
+import PageBubble from "@/app/_components/PageBubble";
 import RequireAuth from "@/app/_components/RequireAuth";
+import { soft } from "@/lib/ui/motion";
+import { sections } from "@/lib/ui/sections";
 import { fullTime, relativeTime } from "@/lib/utils/time";
 import { useToast } from "@/lib/ui/toast";
 import { messageApi } from "@/lib/api/messageApi";
@@ -74,32 +77,32 @@ export default function MessagesIndexPage() {
   return (
     <div className="pb-8">
       <RequireAuth />
-      <PageHeader title="Tin nhắn" />
-      <div>
+      <PageBubble section={sections.messages} title="Tin nhắn">Chuyện riêng, nói ở đây.</PageBubble>
+      <div className="px-3 sm:px-5">
         {loading && !conversations.length && (
-          <div aria-label="Đang tải hội thoại">
-            {[0, 1, 2].map((row) => <div key={row} className="h-19 animate-pulse border-b border-line bg-surface" />)}
+          <div aria-label="Đang tải hội thoại" className="space-y-3">
+            {[0, 1, 2].map((row) => <div key={row} className="h-20 animate-pulse rounded-[24px] bg-surface" />)}
           </div>
         )}
-        <ul>
-          {conversations.map((c) => {
+        <ul className="space-y-1.5">
+          {conversations.map((c, index) => {
             const mine = c.lastMessage.senderId === user?.id;
             const lastRead = lastReadByPeer[c.peer.id];
             const unread = !mine && (!lastRead || new Date(c.lastMessage.createdAt) > new Date(lastRead));
             return (
-              <li key={c.peer.id} className="border-b border-line">
-                <Link href={`/messages/${c.peer.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface sm:px-5">
-                  <Avatar src={c.peer.avatarUrl} name={c.peer.username} className="h-12 w-12 text-xl" />
+              <motion.li key={c.peer.id} layout="position" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ ...soft, delay: Math.min(index, 8) * 0.04 }}>
+                <Link href={`/messages/${c.peer.id}`} className={`flex items-center gap-3.5 rounded-[24px] p-3 hover:bg-raised ${unread ? "bg-surface" : ""}`}>
+                  <Avatar src={c.peer.avatarUrl} name={c.peer.username} className="h-14 w-14 text-2xl" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-semibold">{c.peer.username}</span>
+                      <span className="truncate font-bold">{c.peer.username}</span>
                       <time dateTime={c.lastMessage.createdAt} title={fullTime(c.lastMessage.createdAt)} className="shrink-0 text-xs text-faint">{relativeTime(c.lastMessage.createdAt)}</time>
                     </span>
-                    <span className={`mt-0.5 block truncate text-sm ${unread ? "font-semibold text-white" : "text-muted"}`}>{mine && "Bạn: "}{c.lastMessage.content}</span>
+                    <span className={`mt-0.5 block truncate text-sm ${unread ? "font-bold text-white" : "text-muted"}`}>{mine && "Bạn: "}{c.lastMessage.content}</span>
                   </span>
-                  {unread && <span role="img" aria-label="Chưa đọc" className="h-2.5 w-2.5 shrink-0 rounded-full bg-sky" />}
+                  {unread && <span role="img" aria-label="Chưa đọc" className="pop-in h-3 w-3 shrink-0 rounded-full bg-mint" />}
                 </Link>
-              </li>
+              </motion.li>
             );
           })}
         </ul>
@@ -107,7 +110,7 @@ export default function MessagesIndexPage() {
           <div className="py-10 text-center">
             <p className="font-bold">Chưa nhắn với ai cả</p>
             <p className="mt-1 text-sm text-muted">Tìm một người, mở hồ sơ rồi bấm Nhắn tin.</p>
-            <Link href="/explore" className="mt-5 inline-flex h-12 items-center gap-2 rounded-md bg-brand px-6 font-bold text-white hover:bg-brand-strong"><Search size={18} />Tìm người</Link>
+            <Link href="/explore" className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 font-bold text-white hover:bg-brand-strong"><Search size={18} />Tìm người</Link>
           </div>
         )}
       </div>

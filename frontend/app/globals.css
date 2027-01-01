@@ -1,41 +1,44 @@
 @import "tailwindcss";
 
 /*
- * Z4rum's look: one flat column of text on near-black, split by hairlines.
- * Blue is the only accent. Red marks a like or something destructive.
+ * Z4rum's look: a dark room with loud speech bubbles.
+ * Surfaces stay neutral; each section owns one accent (see lib/ui/sections.ts).
  */
 :root {
   color-scheme: dark;
-  --ink: #101010;
-  --fg: #f2f2f2;
-  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ink: #0f1014;
+  --fg: #f1f1f4;
+  /* A damped spring as a CSS easing, for motion that needs no JavaScript. */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
 }
 
 @theme inline {
   --font-sans: var(--font-body), system-ui, sans-serif;
-  /* The wordmark only. */
-  --font-logo: var(--font-loud), var(--font-body), sans-serif;
+  --font-display: var(--font-loud), var(--font-body), sans-serif;
   --font-mono: "SFMono-Regular", Consolas, monospace;
 }
 
 @theme {
-  --color-ink: #101010;
-  --color-surface: #181818;
-  --color-raised: #242424;
-  --color-line: #2c2c2c;
-  --color-line-strong: #757575;
-  --color-fg: #f2f2f2;
-  --color-muted: #b5b5b5;
-  --color-faint: #9a9a9a;
-  --color-brand: #2563eb;
-  --color-brand-strong: #1d4ed8;
-  /* Blue light enough to read as text. */
-  --color-sky: #7fb0ff;
-  --color-like: #ff6b81;
-  --color-warn: #fbbf24;
+  --color-ink: #0f1014;
+  --color-surface: #18191f;
+  --color-raised: #24262e;
+  --color-line: #2c2e38;
+  --color-line-strong: #4b4e5c;
+  --color-fg: #f1f1f4;
+  --color-muted: #b0b3c0;
+  --color-faint: #8d90a0;
+  --color-brand: #2e6bff;
+  --color-brand-strong: #1f56dd;
   --color-danger: #ff8f9c;
   --color-danger-bg: #3a1620;
   --color-danger-line: #54202e;
+  /* Section accents. All are light enough to carry ink-coloured text. */
+  --color-sky: #79a8ff;
+  --color-pink: #ff7aa5;
+  --color-sun: #ffd24a;
+  --color-mint: #4fe0ae;
+  --color-violet: #b8a1ff;
+  --color-orange: #ff9d5c;
 }
 
 @layer base {
@@ -43,19 +46,32 @@
   button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--color-sky); outline-offset: 3px; }
-  button { transition: background-color .15s, color .15s, border-color .15s, opacity .15s; }
-  button:active:not(:disabled) { opacity: .75; }
+  button { transition: scale .4s var(--spring), background-color .15s, color .15s, border-color .15s; }
+  button:active:not(:disabled) { scale: .95; }
 }
 ::selection { background: var(--color-brand); color: white; }
 
+/* Speech bubble: the tail hangs off the bottom-left corner. */
+.bubble { position: relative; border-radius: 28px 28px 28px 6px; }
+.bubble::after {
+  content: ""; position: absolute; left: 0; bottom: -13px; width: 24px; height: 20px;
+  background: inherit; clip-path: polygon(0 0, 100% 34%, 0 100%);
+}
+
 @keyframes page-in { from { opacity: 0; } }
-@keyframes message-in { from { opacity: 0; transform: translateY(6px); } }
-@keyframes searching { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
-@keyframes typing { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; } }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.7); } }
+@keyframes wobble { 0% { transform: rotate(-28deg) scale(.5); } 100% { transform: rotate(-10deg) scale(1); } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes ripple { from { transform: scale(.45); opacity: .7; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes typing { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
 
 /* Opacity only: a transform here would trap the fixed chat panels on phones. */
-.page-in { animation: page-in .18s ease-out; }
-.message-in { animation: message-in .2s var(--ease); }
+.page-in { animation: page-in .22s ease-out; }
+.bubble-in { animation: bubble-in .5s var(--spring); transform-origin: 0 100%; }
+.message-in { animation: bubble-in .4s var(--spring); }
+.pop-in { animation: pop-in .4s var(--spring); }
+.sticker { transform: rotate(-10deg); animation: wobble .8s var(--spring); }
 .typing-dot { animation: typing 1.2s ease-in-out infinite; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -64,7 +80,7 @@
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-.app-shell { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.app-shell { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 @media (max-width: 767px) {
   /* 16px controls prevent focus zoom in iOS without disabling pinch zoom. */
   input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px; }

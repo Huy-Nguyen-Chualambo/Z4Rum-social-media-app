@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useState } from "react";
-import { Search } from "@/lib/ui/icons";
+import { Search } from "lucide-react";
 import { rankMovies } from "@/lib/theater/movieSearch";
 import {
   searchMovies,
@@ -135,14 +135,14 @@ export default function MovieSearchBox({
             }
           }}
           placeholder="Tên phim hoặc tên gốc…"
-          className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 text-base outline-none placeholder:text-faint focus:ring-2 focus:ring-brand md:text-sm"
+          className="h-13 w-full rounded-full bg-surface px-5 text-base outline-none placeholder:text-faint focus:ring-2 focus:ring-orange md:text-sm"
         />
         {showing && (
           <div
             id={list}
             role="listbox"
             aria-label="Gợi ý phim"
-            className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-md border border-line bg-surface"
+            className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-[22px] border border-line bg-surface shadow-lg"
           >
             {message && (
               <p className="px-3 py-2.5 text-sm text-faint">{message}</p>
@@ -160,7 +160,7 @@ export default function MovieSearchBox({
                 }}
                 className={`flex min-h-12 cursor-pointer items-center gap-2.5 px-2 py-1.5 ${index === active ? "bg-raised" : "hover:bg-raised"}`}
               >
-                <span className="block h-11 w-8 shrink-0 overflow-hidden rounded-md bg-raised">
+                <span className="block h-11 w-8 shrink-0 overflow-hidden rounded-xl bg-raised">
                   {card.poster && (
                     <PosterImage
                       src={card.poster}
@@ -185,7 +185,7 @@ export default function MovieSearchBox({
       </div>
       <button
         aria-label="Tìm"
-        className="flex h-13 w-13 shrink-0 items-center justify-center rounded-md bg-brand text-white"
+        className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-brand text-white"
       >
         <Search size={18} />
       </button>

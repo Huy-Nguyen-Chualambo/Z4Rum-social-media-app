@@ -8,7 +8,7 @@ import {
   ExternalLink,
   MessageCircle,
   UserPlus,
-} from "@/lib/ui/icons";
+} from "lucide-react";
 import {
   findOnSource,
   getMovie,
@@ -32,7 +32,7 @@ import TheaterDialog from "./TheaterDialog";
 import { usePickMovie } from "./usePickMovie";
 
 const primary =
-  "min-h-11 rounded-md bg-brand px-4 text-sm font-bold text-white hover:bg-brand-strong";
+  "min-h-11 rounded-full bg-brand px-4 text-sm font-bold text-white hover:bg-brand-strong";
 type Own = { movie: Movie; pick: EpisodePick };
 const REMEMBER_EVERY_MS = 5_000;
 
@@ -227,7 +227,7 @@ export default function TheaterScreen({
           href="/z4theater"
           aria-label={solo ? "Về danh sách phim" : "Rời phòng"}
           title={solo ? "Về danh sách phim" : "Rời phòng"}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-raised"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-raised"
         >
           <ArrowLeft size={18} />
         </Link>
@@ -315,7 +315,7 @@ export default function TheaterScreen({
             {(room.problem || notice || invite) && pick && (
               <p
                 role="status"
-                className="mb-2 break-words rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+                className="mb-2 break-words rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg"
               >
                 {room.problem || notice || invite}
               </p>

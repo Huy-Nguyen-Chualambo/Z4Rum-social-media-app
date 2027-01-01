@@ -20,8 +20,8 @@ export default function ConfirmSheet({
       maxWidth="max-w-sm"
       footer={
         <>
-          <button type="button" onClick={onClose} className="h-11 rounded-md px-5 text-sm font-bold text-muted hover:bg-raised">Thôi</button>
-          <button type="button" onClick={onConfirm} disabled={busy} className="h-11 rounded-md bg-danger px-5 text-sm font-bold text-ink disabled:opacity-50">{confirm}</button>
+          <button type="button" onClick={onClose} className="h-11 rounded-full px-5 text-sm font-bold text-muted hover:bg-raised">Thôi</button>
+          <button type="button" onClick={onConfirm} disabled={busy} className="h-11 rounded-full bg-danger px-5 text-sm font-bold text-ink disabled:opacity-50">{confirm}</button>
         </>
       }
     >

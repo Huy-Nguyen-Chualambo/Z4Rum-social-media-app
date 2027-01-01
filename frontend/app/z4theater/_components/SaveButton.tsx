@@ -1,5 +1,5 @@
 "use client";
-import { Bookmark } from "@/lib/ui/icons";
+import { Bookmark } from "lucide-react";
 import { toggleSaved, useLibrary } from "@/lib/theater/library";
 import type { MovieCard } from "@/lib/theater/movies";
 import { quiet } from "./MovieBrowser";

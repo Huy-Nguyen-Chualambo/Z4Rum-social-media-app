@@ -48,7 +48,7 @@ export default function TheaterDialog({
         }
       }}
       aria-label={title}
-      className={`m-auto max-h-[85dvh] ${wide ? "w-[min(1120px,calc(100%-24px))] sm:max-h-[92dvh]" : "w-[min(620px,calc(100%-24px))]"} overflow-y-auto rounded-md border border-line bg-surface p-4 pt-0 text-fg backdrop:bg-black/70 sm:p-6 sm:pt-0 [@media(max-height:500px)]:max-h-[96dvh] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:pb-2 ${wide ? "" : "[@media(max-height:500px)]:w-[min(720px,calc(100%-24px))]"}`}
+      className={`m-auto max-h-[85dvh] ${wide ? "w-[min(1120px,calc(100%-24px))] sm:max-h-[92dvh]" : "w-[min(620px,calc(100%-24px))]"} overflow-y-auto bubble-in rounded-[26px] border border-line bg-surface p-4 pt-0 text-fg shadow-2xl backdrop:bg-black/70 sm:p-6 sm:pt-0 [@media(max-height:500px)]:max-h-[96dvh] [@media(max-height:500px)]:px-3 [@media(max-height:500px)]:pb-2 ${wide ? "" : "[@media(max-height:500px)]:w-[min(720px,calc(100%-24px))]"}`}
     >
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-surface py-3 sm:pt-5 [@media(max-height:500px)]:py-1.5">
         <h2 className="text-xl font-bold [@media(max-height:500px)]:text-base">
@@ -57,7 +57,7 @@ export default function TheaterDialog({
         <button
           autoFocus
           onClick={onClose}
-          className="min-h-11 rounded-md border border-line px-3 hover:bg-raised text-sm [@media(max-height:500px)]:min-h-9"
+          className="min-h-11 rounded-xl border border-line px-3 hover:bg-raised text-sm [@media(max-height:500px)]:min-h-9"
           aria-label="Đóng cửa sổ"
         >
           Đóng ×

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { Loader2, Send, Square } from "@/lib/ui/icons";
+import { Loader2, Send, Square } from "lucide-react";
 import { useZ4chatStore } from "@/lib/store/useZ4chatStore";
 
 /**
@@ -46,7 +46,7 @@ export default function ChatComposer({
   };
 
   return (
-    <div className="chat-input-row shrink-0 border-t border-line px-3 sm:px-4 py-3">
+    <div className="chat-input-row shrink-0 px-3 sm:px-4 py-3">
       <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}
@@ -62,13 +62,13 @@ export default function ChatComposer({
           maxLength={4000}
           disabled={disabled}
           placeholder={`Nói gì với ${characterName}…`}
-          className="min-w-0 flex-1 bg-raised rounded-md px-5 py-3 text-fg placeholder:text-faint outline-none focus:ring-2 focus:ring-brand resize-none leading-relaxed text-[15px] transition-colors disabled:opacity-50"
+          className="min-w-0 flex-1 bg-raised rounded-[24px] px-5 py-3 text-fg placeholder:text-faint outline-none focus:ring-2 focus:ring-violet resize-none leading-relaxed text-[15px] transition-colors disabled:opacity-50"
         />
 
         {streaming ? (
           <button
             onClick={onStop}
-            className="shrink-0 w-12 h-12 rounded-md border border-line text-muted hover:text-white hover:bg-raised flex items-center justify-center transition-colors"
+            className="shrink-0 w-12 h-12 rounded-full border border-line text-muted hover:text-white hover:bg-raised flex items-center justify-center transition-colors"
             aria-label="Dừng"
             title="Dừng trả lời"
           >
@@ -78,7 +78,7 @@ export default function ChatComposer({
           <button
             onClick={submit}
             disabled={!draft.trim() || disabled}
-            className="shrink-0 w-12 h-12 rounded-md bg-brand text-white flex items-center justify-center hover:bg-brand-strong disabled:bg-raised disabled:text-faint"
+            className="shrink-0 w-12 h-12 rounded-full bg-brand text-white flex items-center justify-center  transition-all active:scale-95 disabled:opacity-35 "
             aria-label="Gửi"
           >
             {disabled ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}

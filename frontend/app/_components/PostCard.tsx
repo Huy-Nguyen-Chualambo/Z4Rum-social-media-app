@@ -2,19 +2,19 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { HeartFilled, Link as LinkIcon, MessageCircle, MoreHorizontal, Pencil, Share, Trash2 } from "@/lib/ui/icons";
+import { Heart, Link as LinkIcon, MessageCircle, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react";
 import type { PostItem } from "@/lib/api/postApi";
-import { quick } from "@/lib/ui/motion";
+import { snappy } from "@/lib/ui/motion";
 import { useToast } from "@/lib/ui/toast";
 import { usePostLike } from "@/lib/ui/usePostLike";
 import { fullTime, relativeTime } from "@/lib/utils/time";
 import Avatar from "./Avatar";
 import LikeButton from "./LikeButton";
 
-const menuItem = "flex min-h-11 w-full items-center gap-3 px-3.5 text-left text-sm hover:bg-line";
+const menuItem = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold hover:bg-line";
 
 export default function PostCard({
-  post, likesCount, commentCount, onOpen, onEdit, onDelete, editor,
+  post, likesCount, commentCount, onOpen, onEdit, onDelete, editor, order = 0,
 }: {
   post: PostItem;
   likesCount: number;
@@ -25,6 +25,8 @@ export default function PostCard({
   onDelete?: () => void;
   /** Takes the place of the text while editing. */
   editor?: ReactNode;
+  /** Position in the batch, for the staggered entrance. */
+  order?: number;
 }) {
   const { liked, likes, toggle } = usePostLike(post.id, likesCount);
   const { push } = useToast();
@@ -86,34 +88,33 @@ export default function PostCard({
   return (
     <motion.article
       layout="position"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.12 } }}
-      transition={quick}
-      className="flex gap-3 border-b border-line px-4 pb-1 pt-4 [overflow-wrap:anywhere] sm:px-5"
+      initial={{ opacity: 0, y: 28, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.16 } }}
+      transition={{ ...snappy, stiffness: 380, delay: Math.min(order, 6) * 0.045 }}
+      className="rounded-[26px] bg-surface p-4 [overflow-wrap:anywhere] sm:p-5"
     >
-      <Link href={`/users/${post.author.id}`} tabIndex={-1} aria-hidden className="h-fit">
-        <Avatar src={post.author.avatarUrl} name={post.author.username} className="h-10 w-10 text-[17px]" />
-      </Link>
-      <div className="min-w-0 flex-1">
-      <header className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <Link href={`/users/${post.author.id}`} className="truncate text-[15px] font-semibold hover:underline">{post.author.username}</Link>
-          <time dateTime={post.createdAt} title={fullTime(post.createdAt)} suppressHydrationWarning className="shrink-0 text-sm text-faint">{relativeTime(post.createdAt)}</time>
+      <header className="flex items-center gap-3">
+        <Link href={`/users/${post.author.id}`} className="transition-transform duration-300 hover:-rotate-6">
+          <Avatar src={post.author.avatarUrl} name={post.author.username} className="h-11 w-11 text-lg" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <Link href={`/users/${post.author.id}`} className="block truncate text-[15px] font-bold hover:underline">{post.author.username}</Link>
+          <time dateTime={post.createdAt} title={fullTime(post.createdAt)} suppressHydrationWarning className="text-xs text-faint">{relativeTime(post.createdAt)}</time>
         </div>
         {!editor && (
-          <div ref={menu} className="relative -my-2.5 -mr-3">
-            <button type="button" aria-label="Tuỳ chọn bài viết" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} className="flex h-11 w-11 items-center justify-center text-faint hover:text-white">
+          <div ref={menu} className="relative">
+            <button type="button" aria-label="Tuỳ chọn bài viết" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} className="flex h-11 w-11 items-center justify-center rounded-full text-faint hover:bg-raised hover:text-white">
               <MoreHorizontal size={20} />
             </button>
             <AnimatePresence>
               {menuOpen && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.97 }}
+                  initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                  transition={quick}
-                  className="absolute right-0 top-full z-20 w-52 origin-top-right overflow-hidden rounded-md border border-line-strong bg-raised py-1"
+                  exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.1 } }}
+                  transition={snappy}
+                  className="absolute right-0 top-full z-20 w-52 origin-top-right rounded-2xl border border-line bg-raised p-1.5 shadow-xl shadow-black/40"
                 >
                   <button type="button" className={menuItem} onClick={copy}><LinkIcon size={17} />Chép liên kết</button>
                   {onEdit && <button type="button" className={menuItem} onClick={() => { setMenuOpen(false); onEdit(); }}><Pencil size={17} />Sửa bài</button>}
@@ -125,57 +126,56 @@ export default function PostCard({
         )}
       </header>
 
-      {editor ? <div className="mb-3 mt-2">{editor}</div> : (
+      {editor ? <div className="mt-4">{editor}</div> : (
         <>
-          <div onClick={handleTap} className={`relative mt-0.5 touch-manipulation ${onOpen ? "cursor-pointer" : ""}`}>
-            <p className="whitespace-pre-wrap text-base leading-normal text-pretty">{post.content}</p>
+          <div onClick={handleTap} className={`relative mt-3 touch-manipulation ${onOpen ? "cursor-pointer" : ""}`}>
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{post.content}</p>
             {post.imageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={post.imageUrl} alt="" loading="lazy" className="mt-3 max-h-[560px] max-w-full rounded-md border border-line object-contain" />
+              <img src={post.imageUrl} alt="" loading="lazy" className="mx-auto mt-3 max-h-[560px] w-full rounded-[20px] bg-ink object-contain" />
             )}
             <AnimatePresence>
               {heart && (
                 <motion.span
                   key={heart.id}
                   aria-hidden
-                  className="pointer-events-none absolute text-like"
+                  className="pointer-events-none absolute text-pink"
                   style={{ left: heart.x - 44, top: heart.y - 44 }}
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ opacity: 0, transition: { duration: 0.3 } }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
+                  initial={{ scale: 0, rotate: -24, opacity: 1 }}
+                  animate={{ scale: [0, 1.25, 1], rotate: -10 }}
+                  exit={{ y: -60, opacity: 0, transition: { duration: 0.3 } }}
+                  transition={{ duration: 0.4 }}
                   onAnimationComplete={() => setHeart((current) => (current?.id === heart.id ? null : current))}
                 >
-                  <HeartFilled size={88} />
+                  <Heart size={88} className="fill-current" />
                 </motion.span>
               )}
             </AnimatePresence>
           </div>
-          <footer className="flex items-center gap-5">
+          <footer className="-mb-1 -ml-3 mt-2 flex items-center gap-1">
             <LikeButton liked={liked} likes={likes} onToggle={toggle} />
-            <button type="button" aria-label="Xem bình luận" onClick={onOpen} disabled={!onOpen} className="flex h-11 min-w-11 items-center gap-1.5 text-sm text-muted enabled:hover:text-white">
-              <MessageCircle size={20} /><span className="tabular-nums">{commentCount}</span>
+            <button type="button" aria-label="Xem bình luận" onClick={onOpen} disabled={!onOpen} className="flex h-11 min-w-11 items-center gap-2 rounded-full px-3 text-sm font-bold text-muted enabled:hover:bg-raised enabled:hover:text-sky">
+              <MessageCircle size={21} /><span className="tabular-nums">{commentCount}</span>
             </button>
-            <button type="button" aria-label="Chia sẻ bài viết" onClick={share} className="ml-auto flex h-11 w-11 items-center justify-end text-muted hover:text-white">
-              <Share size={20} />
+            <button type="button" aria-label="Chia sẻ bài viết" onClick={share} className="ml-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-mint">
+              <Send size={20} />
             </button>
           </footer>
         </>
       )}
-      </div>
     </motion.article>
   );
 }
 
 export function PostSkeleton() {
   return (
-    <div aria-hidden className="flex animate-pulse gap-3 border-b border-line px-4 py-4 sm:px-5">
-      <div className="h-10 w-10 shrink-0 rounded-md bg-raised" />
-      <div className="flex-1 pt-1">
-        <div className="h-3 w-28 rounded-sm bg-raised" />
-        <div className="mt-3.5 h-3 w-full rounded-sm bg-raised" />
-        <div className="mb-6 mt-2 h-3 w-2/3 rounded-sm bg-raised" />
+    <div aria-hidden className="animate-pulse rounded-[26px] bg-surface p-5">
+      <div className="flex items-center gap-3">
+        <div className="h-11 w-11 rounded-[34%] bg-raised" />
+        <div className="space-y-2"><div className="h-3 w-28 rounded-full bg-raised" /><div className="h-2.5 w-16 rounded-full bg-raised" /></div>
       </div>
+      <div className="mt-4 h-3 w-full rounded-full bg-raised" />
+      <div className="mt-2 h-3 w-2/3 rounded-full bg-raised" />
     </div>
   );
 }

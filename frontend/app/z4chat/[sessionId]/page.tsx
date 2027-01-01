@@ -3,7 +3,7 @@ import Avatar from "@/app/_components/Avatar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Brain, Loader2, RefreshCw } from "@/lib/ui/icons";
+import { AlertTriangle, ArrowLeft, Brain, Loader2, RefreshCw } from "lucide-react";
 import RequireAuth from "../../_components/RequireAuth";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useZ4chatStore } from "@/lib/store/useZ4chatStore";
@@ -346,8 +346,8 @@ export default function Z4chatSessionPage() {
       <div className="min-h-screen">
         <RequireAuth />
         <div className="flex flex-col items-center text-center py-20">
-          <div className="mb-4">
-            <AlertTriangle size={22} className="text-warn" />
+          <div className="p-3.5 rounded-xl bg-raised border border-line mb-4">
+            <AlertTriangle size={22} className="text-[#fbbf24]" />
           </div>
           <h2 className="text-white font-bold mb-2">Không mở được cuộc trò chuyện này</h2>
           <p className="text-muted text-[13px] max-w-sm">
@@ -355,7 +355,7 @@ export default function Z4chatSessionPage() {
           </p>
           <button
             onClick={() => router.push("/z4chat")}
-            className="mt-5 px-5 py-2.5 rounded-md bg-brand text-white text-sm font-bold"
+            className="mt-5 px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-bold"
           >
             Về Z4chat
           </button>
@@ -367,15 +367,15 @@ export default function Z4chatSessionPage() {
   const lastAssistantId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
 
   return (
-    <div>
+    <div className="px-3 py-4 sm:px-5">
       <RequireAuth />
 
-      <div className="mobile-chat-panel flex h-dvh flex-col overflow-hidden">
+      <div className="mobile-chat-panel flex h-[calc(100dvh-96px)] flex-col overflow-hidden rounded-[26px] bg-surface">
         {/* header */}
-        <div className="flex items-center gap-3 border-b border-line px-3 sm:px-4 py-2 shrink-0">
+        <div className="flex items-center gap-3 px-3 sm:px-4 py-3 shrink-0">
           <Link
             href="/z4chat"
-            className="min-h-11 min-w-11 flex items-center justify-center p-2 text-muted hover:text-white transition-colors shrink-0"
+            className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-full text-muted hover:text-white hover:bg-raised transition-colors shrink-0"
             aria-label="Quay lại"
           >
             <ArrowLeft size={18} />
@@ -392,7 +392,7 @@ export default function Z4chatSessionPage() {
 
           <button
             onClick={() => setMemoryOpen(true)}
-            className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-line-strong text-muted hover:text-white transition-colors shrink-0"
+            className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-raised text-muted hover:text-white hover:bg-line transition-colors shrink-0"
             title="Xem và sửa những gì nhân vật đang nhớ"
           >
             {compacting ? <Loader2 size={15} className="animate-spin" /> : <Brain size={15} />}
@@ -436,13 +436,13 @@ export default function Z4chatSessionPage() {
         {/* A failed reply never eats the turn: the message stays, the draft stays,
             and asking again is one tap. */}
         {error && (
-          <div className="flex items-center gap-3 mx-3 sm:mx-4 mb-2 px-4 py-3 rounded-md bg-danger/10 border border-danger/30 shrink-0">
+          <div className="flex items-center gap-3 mx-3 sm:mx-4 mb-2 px-4 py-3 rounded-xl bg-[#f87171]/10 border border-[#f87171]/30 shrink-0">
             <AlertTriangle size={16} className="text-danger shrink-0" />
             <p className="flex-1 min-w-0 text-danger text-[13px] leading-snug">{error}</p>
             <button
               onClick={handleRetry}
               disabled={pending}
-              className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-danger/15 border border-danger/30 text-danger text-xs font-bold hover:bg-danger/25 disabled:opacity-40 shrink-0"
+              className="min-h-11 min-w-11 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#f87171]/15 border border-[#f87171]/30 text-danger text-xs font-bold hover:bg-[#f87171]/25 disabled:opacity-40 shrink-0"
             >
               <RefreshCw size={12} />
               Thử lại

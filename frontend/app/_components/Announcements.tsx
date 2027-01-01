@@ -1,13 +1,19 @@
 import { announcements } from "@/lib/constants/announcements";
+import { accentBg, type Accent } from "@/lib/ui/sections";
+
+const colors: Accent[] = ["sun", "violet", "mint"];
 
 export default function Announcements() {
   return (
-    <ul>
-      {announcements.map((item) => (
-        <li key={item.title} className="border-b border-line py-3.5 last:border-b-0">
-          <h3 className="text-sm font-semibold leading-snug">{item.title}</h3>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted">{item.description}</p>
-          <a href={item.link} target={item.link.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" className="mt-1 inline-block py-1 text-sm text-sky hover:underline">{item.linkText}</a>
+    <ul className="space-y-3">
+      {announcements.map((item, index) => (
+        <li key={item.title} className="rounded-[22px] bg-surface p-4">
+          <div className="flex items-start gap-3">
+            <span aria-hidden className={`flex h-9 w-9 shrink-0 -rotate-6 items-center justify-center rounded-[34%] text-ink ${accentBg[colors[index % colors.length]]}`}>{item.icon}</span>
+            <h3 className="text-sm font-bold leading-snug">{item.title}</h3>
+          </div>
+          <p className="mt-2.5 text-[13px] leading-relaxed text-muted">{item.description}</p>
+          <a href={item.link} target={item.link.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" className="mt-2 inline-block text-[13px] font-bold text-sky hover:underline">{item.linkText}</a>
         </li>
       ))}
     </ul>

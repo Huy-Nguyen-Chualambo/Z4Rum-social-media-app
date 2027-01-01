@@ -53,11 +53,11 @@ export const SOURCE_LABEL: Record<MovieSource, string> = {
   nguonc: "Nguồn dự phòng",
 };
 export const chip =
-  "min-h-11 shrink-0 whitespace-nowrap rounded-md px-4 text-sm font-semibold sm:min-h-10";
-export const chipOn = "bg-fg text-ink";
-export const chipOff = "border border-line text-muted hover:text-white";
+  "min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[13px] font-bold sm:min-h-10";
+export const chipOn = "bg-orange text-ink";
+export const chipOff = "bg-surface text-fg hover:bg-raised";
 export const quiet =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-line-strong px-4 text-sm font-semibold hover:bg-raised disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-raised px-4 text-sm font-bold hover:bg-line disabled:opacity-50";
 
 /** The catalog: search, shelves and a source the viewer can change. */
 export default function MovieBrowser({
@@ -178,7 +178,7 @@ export default function MovieBrowser({
       {notice && (
         <p
           role="status"
-          className="mb-3 rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg"
+          className="mb-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg"
         >
           {notice}
         </p>
@@ -254,7 +254,7 @@ export default function MovieBrowser({
                     : { [kind]: value },
                 );
               }}
-              className="h-11 min-w-0 rounded-md bg-surface px-2.5 text-[13px] sm:h-10 text-fg focus:border-brand"
+              className="h-11 min-w-0 rounded-[16px] bg-surface px-2.5 text-[13px] sm:h-10 text-fg focus:border-brand"
             >
               <option value="">{label}</option>
               {options
@@ -318,7 +318,7 @@ export default function MovieBrowser({
               className="group min-w-0 self-start text-left disabled:opacity-60"
               onClick={() => onPick(card)}
             >
-              <span className="relative block aspect-[2/3] overflow-hidden rounded-md bg-raised ">
+              <span className="relative block aspect-[2/3] overflow-hidden rounded-[20px] bg-raised transition-transform duration-500 ease-[var(--spring)] group-hover:-rotate-2 group-hover:scale-105">
                 {card.poster && (
                   <PosterImage
                     src={card.poster}
@@ -326,12 +326,12 @@ export default function MovieBrowser({
                   />
                 )}
                 {card.status && (
-                  <span className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-md bg-black/80 px-2 py-0.5 text-[11px] text-fg">
+                  <span className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-full bg-black/80 px-2 py-0.5 text-[11px] text-fg">
                     {card.status}
                   </span>
                 )}
                 {(card.quality || card.language) && (
-                  <span className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-md bg-black/80 px-2 py-0.5 text-[11px] text-fg">
+                  <span className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-full bg-black/80 px-2 py-0.5 text-[11px] text-fg">
                     {[card.quality, shortLanguage(card.language ?? "")]
                       .filter(Boolean)
                       .join(" · ")}
@@ -356,7 +356,7 @@ export default function MovieBrowser({
               <div
                 key={index}
                 aria-hidden
-                className="aspect-[2/3] animate-pulse rounded-md bg-raised"
+                className="aspect-[2/3] animate-pulse rounded-[20px] bg-raised"
               />
             ))}
         </div>
