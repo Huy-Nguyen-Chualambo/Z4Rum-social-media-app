@@ -1,6 +1,6 @@
 import type { Transition } from "framer-motion";
 
-/** Quick with a little overshoot: buttons, pills, small things. */
-export const snappy: Transition = { type: "spring", stiffness: 520, damping: 30 };
-/** Heavier: sheets and cards. */
-export const soft: Transition = { type: "spring", stiffness: 340, damping: 32 };
+/** Small things: menus, toasts. Slows down into place and never overshoots. */
+export const quick: Transition = { duration: 0.16, ease: [0.22, 1, 0.36, 1] };
+/** Larger moves: sheets and panels that open. */
+export const soft: Transition = { duration: 0.26, ease: [0.22, 1, 0.36, 1] };

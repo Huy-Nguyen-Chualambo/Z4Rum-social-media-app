@@ -41,8 +41,8 @@ export default function Weather() {
   }, [city]);
 
   return (
-    <div className="flex h-11 w-fit items-center gap-2 rounded-full bg-surface pl-3 pr-4 text-sm">
-      <select aria-label="Thành phố" value={city} onChange={(event) => setCity(event.target.value as CityKey)} className="h-full rounded-full bg-surface font-semibold text-fg">
+    <div className="flex h-11 w-fit items-center gap-2 text-sm text-muted">
+      <select aria-label="Thành phố" value={city} onChange={(event) => setCity(event.target.value as CityKey)} className="h-full bg-transparent text-muted [&>option]:bg-raised">
         <option value="hanoi">Hà Nội</option>
         <option value="hcmc">TP.HCM</option>
       </select>

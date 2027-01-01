@@ -1,7 +1,7 @@
 "use client";
 import { use, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/lib/ui/icons";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useToast } from "@/lib/ui/toast";
@@ -60,8 +60,8 @@ export default function LoginPage({
   }, [push]);
 
   return (
-    <div className="bubble bubble-in bg-surface p-5 sm:p-7">
-      <h1 className="mb-5 font-display text-3xl">Đăng nhập</h1>
+    <div>
+      <h1 className="mb-5 text-[28px] font-bold">Đăng nhập</h1>
       {next && (
         <p className="-mt-2 mb-4 text-sm text-muted">
           Đăng nhập xong bạn sẽ quay lại đúng chỗ đang xem.
@@ -93,14 +93,14 @@ export default function LoginPage({
           }
         }}
       >
-        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" placeholder="Email" aria-label="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" placeholder="Mật khẩu" aria-label="Mật khẩu" autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 outline-none placeholder:text-faint focus:border-sky focus:ring-1 focus:ring-sky" placeholder="Email" aria-label="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 outline-none placeholder:text-faint focus:border-sky focus:ring-1 focus:ring-sky" placeholder="Mật khẩu" aria-label="Mật khẩu" autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-brand" />
           Ghi nhớ đăng nhập
         </label>
-        {error && <p role="alert" className="message-in rounded-[16px] bg-danger-bg px-4 py-3 text-sm font-semibold text-danger">{error}</p>}
-        <button type="submit" disabled={isLoading} className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-brand font-extrabold text-white hover:bg-brand-strong disabled:opacity-70">
+        {error && <p role="alert" className="message-in rounded-md bg-danger-bg px-4 py-3 text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" disabled={isLoading} className="flex h-13 w-full items-center justify-center gap-2 rounded-md bg-brand font-bold text-white hover:bg-brand-strong disabled:opacity-70">
           {isLoading && <Loader2 size={18} className="animate-spin" />}{isLoading ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
       </form>

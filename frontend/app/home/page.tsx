@@ -1,24 +1,21 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
 import { postApi, type PostItem } from "@/lib/api/postApi";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useSocketStore } from "@/lib/store/useSocketStore";
 import { onPostCreated } from "@/lib/ui/postEvents";
-import { accentBg, sections } from "@/lib/ui/sections";
 import { useToast } from "@/lib/ui/toast";
 import { apiError } from "@/lib/utils/apiError";
 import Announcements from "../_components/Announcements";
 import Composer from "../_components/Composer";
 import ConfirmSheet from "../_components/ConfirmSheet";
-import PageBubble from "../_components/PageBubble";
+import PageHeader from "../_components/PageHeader";
 import PostCard, { PostSkeleton } from "../_components/PostCard";
 import PostSheet from "../_components/PostComments";
 import RequireAuth from "../_components/RequireAuth";
 
 const PAGE = 10;
-const shortcuts = [sections.match, sections.vote, sections.z4chat, sections.theater, sections.messages];
 const merge = (...lists: PostItem[][]) =>
   Array.from(new Map(lists.flat().map((post) => [post.id, post])).values())
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -92,29 +89,18 @@ export default function HomePage() {
   return (
     <div className="pb-8">
       <RequireAuth />
-      <PageBubble section={sections.home} title="Chuyện anh em">Có gì mới? Cho Bảnh hóng với.</PageBubble>
-
-      <nav aria-label="Vào nhanh" className="no-scrollbar mb-5 flex gap-4 overflow-x-auto px-4 md:hidden">
-        {shortcuts.map(({ short, icon: Icon, href, accent }) => (
-          <Link key={href} href={href} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5 text-xs font-semibold text-muted">
-            <span className={`flex h-[60px] w-[60px] items-center justify-center rounded-[34%] text-ink transition-transform duration-300 active:scale-90 ${accentBg[accent]}`}><Icon size={26} /></span>
-            {short}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="space-y-3 px-3 sm:px-5">
-        <section aria-label="Đăng bài" className="rounded-[26px] bg-surface has-[textarea:focus]:ring-2 has-[textarea:focus]:ring-sky p-4 sm:p-5"><Composer /></section>
-        <details className="hidden rounded-[22px] bg-surface p-4 md:block lg:hidden">
-          <summary className="text-sm font-bold">Thông báo từ Bảnh</summary>
-          <div className="mt-3 [&_li]:bg-raised"><Announcements /></div>
-        </details>
+      <PageHeader title="Chuyện anh em" />
+      <section aria-label="Đăng bài" className="border-b border-line px-4 py-3 sm:px-5"><Composer /></section>
+      <details className="hidden border-b border-line px-5 py-3 md:block lg:hidden">
+        <summary className="text-sm font-semibold">Thông báo từ Bảnh</summary>
+        <Announcements />
+      </details>
+      <div>
         <AnimatePresence mode="popLayout">
-          {posts.map((post, index) => (
+          {posts.map((post) => (
             <PostCard
               key={post.id}
               post={post}
-              order={index % PAGE}
               likesCount={liveLikes[post.id] ?? post._count?.likes ?? 0}
               commentCount={(post._count?.comments ?? 0) + (added[post.id] ?? 0)}
               onOpen={() => setOpen(post)}
@@ -124,10 +110,10 @@ export default function HomePage() {
         </AnimatePresence>
         {loading && <><PostSkeleton /><PostSkeleton /></>}
         {failed && (
-          <div role="alert" className="rounded-[26px] bg-surface p-6 text-center">
+          <div role="alert" className="px-5 py-10 text-center">
             <p className="font-bold">Chưa tải được bài viết</p>
             <p className="mt-1 text-sm text-muted">Máy chủ có thể đang khởi động. Đợi một chút rồi thử lại.</p>
-            <button type="button" onClick={() => load(cursor ?? undefined)} className="mt-4 h-11 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong">Thử lại</button>
+            <button type="button" onClick={() => load(cursor ?? undefined)} className="mt-4 h-11 rounded-md bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong">Thử lại</button>
           </div>
         )}
         {!loading && !failed && !posts.length && <p className="py-10 text-center text-muted">Chưa có bài nào. Mở hàng đi bạn!</p>}

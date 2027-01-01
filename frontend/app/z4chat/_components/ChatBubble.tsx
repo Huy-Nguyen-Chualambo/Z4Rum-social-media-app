@@ -1,7 +1,7 @@
 "use client";
 import Avatar from "@/app/_components/Avatar";
 import { useEffect, useState } from "react";
-import { BellRing, Check, Pencil, RefreshCw, Trash2, X } from "lucide-react";
+import { BellRing, Check, Pencil, RefreshCw, Trash2, X } from "@/lib/ui/icons";
 import type { Z4Message } from "@/lib/z4chat/types";
 
 /**
@@ -84,7 +84,7 @@ export default function ChatBubble({
               onChange={(event) => setDraft(event.target.value)}
               rows={Math.min(10, Math.max(2, draft.split("\n").length + 1))}
               autoFocus
-              className="w-full bg-surface rounded-[20px] px-4 py-3 text-fg outline-none ring-2 ring-inset ring-violet resize-y leading-relaxed text-[15px]"
+              className="w-full bg-surface rounded-xl px-4 py-3 text-fg outline-none ring-2 ring-inset ring-brand resize-y leading-relaxed text-[15px]"
             />
             <div className="flex items-center gap-2 mt-2 justify-end">
               <button
@@ -108,20 +108,20 @@ export default function ChatBubble({
           </div>
         ) : (
           <div
-            className={`px-4 py-2.5 rounded-[20px] text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
+            className={`px-4 py-2.5 rounded-xl text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
               isUser
-                ? "bg-brand text-white rounded-br-[5px]"
+                ? "bg-brand text-white rounded-br-sm"
                 : message.kind === "opening"
-                ? "bg-violet/15 text-fg rounded-bl-[5px]"
-                : "bg-raised text-fg rounded-bl-[5px]"
+                ? "bg-raised text-fg rounded-bl-sm"
+                : "bg-raised text-fg rounded-bl-sm"
             }`}
           >
             {streaming && message.content === "…" ? (
               <span role="status" aria-label={`${characterName} đang nhập`} className="flex h-6 items-center gap-1.5">
-                {[0, 1, 2].map((dot) => <span key={dot} className="typing-dot h-2 w-2 rounded-full bg-violet" style={{ animationDelay: `${dot * 0.15}s` }} />)}
+                {[0, 1, 2].map((dot) => <span key={dot} className="typing-dot h-2 w-2 rounded-full bg-brand" style={{ animationDelay: `${dot * 0.15}s` }} />)}
               </span>
             ) : renderContent(message.content)}
-            {streaming && message.content !== "…" && <span className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-violet animate-pulse" />}
+            {streaming && message.content !== "…" && <span className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-brand animate-pulse" />}
           </div>
         )}
 
@@ -130,7 +130,7 @@ export default function ChatBubble({
         {repeatWarning && !streaming && (
           <button
             onClick={onRegenerate}
-            className="flex items-center gap-1.5 mt-1.5 ml-1 text-[#fbbf24] hover:text-[#fcd34d] text-[11px] font-semibold"
+            className="flex items-center gap-1.5 mt-1.5 ml-1 text-warn hover:text-warn text-[11px] font-semibold"
           >
             <RefreshCw size={11} />
             Câu này khá giống mấy lượt trước — viết lại khác?

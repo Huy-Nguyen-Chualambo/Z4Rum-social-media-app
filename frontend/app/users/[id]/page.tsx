@@ -2,8 +2,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { Camera, Loader2, LogOut, MessageCircle, Pencil } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+import { Camera, Loader2, LogOut, MessageCircle, Pencil } from "@/lib/ui/icons";
 import Avatar from "@/app/_components/Avatar";
 import ConfirmSheet from "@/app/_components/ConfirmSheet";
 import PostCard, { PostSkeleton } from "@/app/_components/PostCard";
@@ -23,7 +23,7 @@ type Profile = Awaited<ReturnType<typeof userApi.get>>;
 type Gender = "male" | "female";
 const PAGE = 10;
 const genderName: Record<Gender, string> = { male: "Nam", female: "Nữ" };
-const field = "w-full rounded-[18px] bg-raised px-4 py-3 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-sky";
+const field = "w-full rounded-md bg-raised px-4 py-3 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-brand";
 
 export default function UserProfilePage() {
   const { id: userId } = useParams<{ id: string }>();
@@ -118,20 +118,18 @@ function ProfileView({ userId }: { userId: string }) {
   };
 
   if (loadingProfile)
-    return <div className="space-y-3 px-3 py-4 sm:px-5"><RequireAuth /><PostSkeleton /><PostSkeleton /></div>;
+    return <div className="pb-8"><RequireAuth /><PostSkeleton /><PostSkeleton /></div>;
   if (!profile)
     return <div className="px-5 py-16 text-center"><RequireAuth /><h1 className="font-bold">Không tìm thấy người này</h1><p className="mt-1 text-sm text-muted">Tài khoản có thể đã bị xoá, hoặc liên kết bị sai.</p></div>;
 
   return (
-    <div className="space-y-3 px-3 py-4 sm:px-5">
+    <div className="pb-8">
       <RequireAuth />
-      <section className="bubble bubble-in mb-7 bg-surface p-5 sm:p-6">
+      <section className="border-b border-line px-4 py-6 sm:px-5">
         <div className="flex items-start gap-4">
-          <motion.div whileHover={{ rotate: -6, scale: 1.04 }}>
-            <Avatar src={profile.avatarUrl} name={profile.username} className="h-20 w-20 text-4xl sm:h-24 sm:w-24" />
-          </motion.div>
+          <Avatar src={profile.avatarUrl} name={profile.username} className="h-20 w-20 text-4xl sm:h-24 sm:w-24" />
           <div className="min-w-0 flex-1 pt-1">
-            <h1 className="font-display text-2xl leading-tight [overflow-wrap:anywhere]">{profile.username}</h1>
+            <h1 className="font-bold text-2xl leading-tight [overflow-wrap:anywhere]">{profile.username}</h1>
             {profile.gender && <p className="mt-1 text-sm text-faint">{genderName[profile.gender]}</p>}
           </div>
         </div>
@@ -139,21 +137,20 @@ function ProfileView({ userId }: { userId: string }) {
         <div className="mt-5 flex flex-wrap gap-2">
           {isOwner ? (
             <>
-              <button type="button" onClick={() => setEditing(true)} className="flex h-11 items-center gap-2 rounded-full bg-raised px-5 text-sm font-bold hover:bg-line"><Pencil size={16} />Sửa hồ sơ</button>
-              <button type="button" onClick={() => setLeaving(true)} className="flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-muted hover:bg-raised hover:text-danger"><LogOut size={16} />Đăng xuất</button>
+              <button type="button" onClick={() => setEditing(true)} className="flex h-11 items-center gap-2 rounded-md border border-line-strong px-4 text-sm font-semibold hover:bg-raised"><Pencil size={16} />Sửa hồ sơ</button>
+              <button type="button" onClick={() => setLeaving(true)} className="flex h-11 items-center gap-2 rounded-md px-4 text-sm font-bold text-muted hover:bg-raised hover:text-danger"><LogOut size={16} />Đăng xuất</button>
             </>
           ) : (
-            <Link href={`/messages/${userId}`} className="flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong"><MessageCircle size={17} />Nhắn tin</Link>
+            <Link href={`/messages/${userId}`} className="flex h-11 items-center gap-2 rounded-md bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong"><MessageCircle size={17} />Nhắn tin</Link>
           )}
         </div>
       </section>
 
       <AnimatePresence mode="popLayout">
-        {posts.map((post, index) => (
+        {posts.map((post) => (
           <PostCard
             key={post.id}
             post={post}
-            order={index % PAGE}
             likesCount={liveLikes[post.id] ?? post._count?.likes ?? 0}
             commentCount={(post._count?.comments ?? 0) + (added[post.id] ?? 0)}
             onOpen={() => setOpen(post)}
@@ -173,7 +170,7 @@ function ProfileView({ userId }: { userId: string }) {
         ))}
       </AnimatePresence>
       {loading && <PostSkeleton />}
-      {failed && <button type="button" onClick={() => load(cursor ?? undefined)} className="mx-auto block h-11 rounded-full bg-raised px-5 text-sm font-bold">Tải lại bài viết</button>}
+      {failed && <button type="button" onClick={() => load(cursor ?? undefined)} className="mx-auto block h-11 rounded-md bg-raised px-5 text-sm font-bold">Tải lại bài viết</button>}
       {!loading && !failed && !posts.length && <p className="py-10 text-center text-muted">{isOwner ? "Bạn chưa đăng bài nào." : "Chưa đăng bài nào."}</p>}
       <div ref={sentinel} className="h-8" />
 
@@ -206,10 +203,10 @@ function PostEditor({ post, onCancel, onSaved }: { post: PostItem; onCancel: () 
       <textarea autoFocus aria-label="Nội dung bài viết" value={content} onChange={(event) => setContent(event.target.value)} className={`${field} field-sizing-content min-h-28 resize-none leading-relaxed`} />
       <input aria-label="Đường dẫn ảnh" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="Đường dẫn ảnh (không bắt buộc)" className={field} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {imageUrl && <img src={imageUrl} alt="Ảnh của bài" className="max-h-64 rounded-[20px] object-contain" />}
+      {imageUrl && <img src={imageUrl} alt="Ảnh của bài" className="max-h-64 rounded-md object-contain" />}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-full px-5 text-sm font-bold text-muted hover:bg-raised">Thôi</button>
-        <button type="button" onClick={save} disabled={saving || !content.trim()} className="flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong disabled:opacity-50">{saving && <Loader2 size={16} className="animate-spin" />}Lưu</button>
+        <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-md px-5 text-sm font-bold text-muted hover:bg-raised">Thôi</button>
+        <button type="button" onClick={save} disabled={saving || !content.trim()} className="flex h-11 items-center gap-2 rounded-md bg-brand px-5 text-sm font-bold text-white hover:bg-brand-strong disabled:opacity-50">{saving && <Loader2 size={16} className="animate-spin" />}Lưu</button>
       </div>
     </div>
   );
@@ -266,12 +263,12 @@ function ProfileEditor({ open, profile, onClose, onSaved }: { open: boolean; pro
       title="Sửa hồ sơ"
       onClose={onClose}
       maxWidth="max-w-md"
-      footer={<button type="button" onClick={save} disabled={saving || uploading} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white hover:bg-brand-strong disabled:opacity-50">{saving && <Loader2 size={17} className="animate-spin" />}Lưu hồ sơ</button>}
+      footer={<button type="button" onClick={save} disabled={saving || uploading} className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-brand font-bold text-white hover:bg-brand-strong disabled:opacity-50">{saving && <Loader2 size={17} className="animate-spin" />}Lưu hồ sơ</button>}
     >
       <div className="space-y-4">
         <button type="button" aria-label="Đổi ảnh đại diện" onClick={() => file.current?.click()} disabled={uploading} className="relative mx-auto block">
           <Avatar src={avatarUrl} name={username} className="h-24 w-24 text-4xl" />
-          <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full bg-sun text-ink ring-4 ring-surface">{uploading ? <Loader2 size={17} className="animate-spin" /> : <Camera size={18} />}</span>
+          <span className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-md bg-brand text-white ring-4 ring-surface">{uploading ? <Loader2 size={17} className="animate-spin" /> : <Camera size={18} />}</span>
         </button>
         <input ref={file} type="file" accept="image/*" aria-label="Chọn ảnh đại diện" className="hidden" onChange={upload} />
         <p className="text-center text-xs text-faint">Ảnh tối đa 5MB</p>
@@ -281,7 +278,7 @@ function ProfileEditor({ open, profile, onClose, onSaved }: { open: boolean; pro
           <legend className="mb-1.5 text-sm font-bold">Giới tính</legend>
           <div className="grid grid-cols-2 gap-2">
             {(["male", "female"] as Gender[]).map((value) => (
-              <label key={value} className={`flex h-12 cursor-pointer items-center justify-center rounded-[18px] text-sm font-bold has-focus-visible:ring-2 has-focus-visible:ring-sky ${gender === value ? "bg-sky text-ink" : "bg-raised"}`}>
+              <label key={value} className={`flex h-12 cursor-pointer items-center justify-center rounded-md text-sm font-bold has-focus-visible:ring-2 has-focus-visible:ring-brand ${gender === value ? "bg-brand text-white" : "bg-raised"}`}>
                 <input type="radio" name="gender" checked={gender === value} onChange={() => setGender(value)} className="sr-only" />{genderName[value]}
               </label>
             ))}

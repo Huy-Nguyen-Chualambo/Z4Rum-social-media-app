@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "@/lib/ui/icons";
 import type { Episode, Movie } from "@/lib/theater/movies";
 import { chip, chipOff, chipOn, quiet, SOURCE_LABEL } from "./MovieBrowser";
 import PosterImage from "./PosterImage";
@@ -87,7 +87,7 @@ export default function MovieDetail({
         {movie.poster && (
           <PosterImage
             src={movie.poster}
-            className="hidden aspect-[2/3] w-40 shrink-0 rounded-xl bg-raised object-cover sm:block"
+            className="hidden aspect-[2/3] w-40 shrink-0 rounded-md bg-raised object-cover sm:block"
           />
         )}
         <div className="min-w-0">

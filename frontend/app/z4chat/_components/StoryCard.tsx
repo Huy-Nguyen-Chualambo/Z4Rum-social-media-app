@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, Trash2, UserSquare } from "lucide-react";
+import { Pencil, Trash2 } from "@/lib/ui/icons";
 import type { Z4Story } from "@/lib/z4chat/types";
 import StoryCover from "./StoryCover";
 
@@ -15,62 +15,22 @@ export default function StoryCard({
   onDelete: () => void;
 }) {
   return (
-    <div className="bubble-in flex flex-col rounded-[26px] bg-surface p-4">
-      {story.coverUrl && <StoryCover src={story.coverUrl} className="mb-3.5 aspect-[3/2] w-full rounded-[18px]" />}
-      <div className="flex items-start gap-3 mb-3">
-        {!story.coverUrl && <StoryCover className="h-11 w-11 shrink-0 rounded-[34%]" />}
-        <div className="min-w-0 flex-1">
-          <h3 className="text-white font-bold truncate">{story.title}</h3>
-          {story.synopsis && (
-            <p className="text-muted text-[13px] leading-snug line-clamp-2 mt-0.5">{story.synopsis}</p>
-          )}
-          {!isOwner && story.owner && <p className="text-faint text-xs mt-1">của {story.owner.username}</p>}
-        </div>
-      </div>
-
-      {story.userRoleName && (
-        <p className="flex items-center gap-1.5 text-faint text-xs mb-3">
-          <UserSquare size={12} className="shrink-0" />
-          Bạn vào vai: <span className="text-muted">{story.userRoleName}</span>
+    <div className="flex gap-3.5 border-b border-line px-4 py-3.5 sm:px-5">
+      <StoryCover src={story.coverUrl} className="aspect-[3/2] w-[116px] shrink-0 self-start rounded-md sm:w-[168px]" />
+      <div className="min-w-0 flex-1">
+        <h3 className="font-semibold leading-snug">{story.title}</h3>
+        {story.synopsis && <p className="mt-0.5 line-clamp-2 text-sm leading-normal text-[#cfcfcf]">{story.synopsis}</p>}
+        {story.userRoleName && <p className="mt-1 text-[13px] text-muted">Bạn vào vai: {story.userRoleName}</p>}
+        <p className="mt-0.5 truncate text-[13px] text-faint">
+          {[story.tags.slice(0, 3).join(", "), !isOwner && story.owner && `của ${story.owner.username}`, !story.openingScene && "chưa có màn mở đầu"].filter(Boolean).join(" · ")}
         </p>
-      )}
-
-      {story.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3.5">
-          {story.tags.slice(0, 4).map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full bg-raised px-2.5 py-1 text-xs font-semibold text-muted"
-            >
-              {tag}
-            </span>
-          ))}
+      </div>
+      {isOwner && (
+        <div className="relative z-10 flex shrink-0 self-start">
+          <button type="button" onClick={onEdit} className="flex h-11 w-11 items-center justify-center text-muted hover:text-white" aria-label="Sửa cốt truyện"><Pencil size={18} /></button>
+          <button type="button" onClick={onDelete} className="flex h-11 w-11 items-center justify-center text-muted hover:text-danger" aria-label="Xoá cốt truyện"><Trash2 size={18} /></button>
         </div>
       )}
-
-      <div className="flex items-center gap-2 mt-auto pt-1">
-        <p className="flex-1 text-faint text-xs">
-          {story.openingScene ? "Có màn mở đầu" : "Chưa có màn mở đầu"}
-        </p>
-        {isOwner && (
-          <>
-            <button
-              onClick={onEdit}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-muted hover:text-white hover:bg-line"
-              aria-label="Sửa cốt truyện"
-            >
-              <Pencil size={15} />
-            </button>
-            <button
-              onClick={onDelete}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-raised text-muted hover:text-danger hover:bg-line"
-              aria-label="Xoá cốt truyện"
-            >
-              <Trash2 size={15} />
-            </button>
-          </>
-        )}
-      </div>
     </div>
   );
 }

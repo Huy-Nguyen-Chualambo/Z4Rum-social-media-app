@@ -2,14 +2,12 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { Plus } from "lucide-react";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useMatchStore } from "@/lib/store/useMatchStore";
 import { useZ4chatStore } from "@/lib/store/useZ4chatStore";
-import { snappy } from "@/lib/ui/motion";
-import { accentBg, accentText, sections } from "@/lib/ui/sections";
+import { sections, type Section } from "@/lib/ui/sections";
 import PostModal from "./PostModal";
+import Weather from "./Weather";
 
 const never = () => () => {};
 
@@ -23,31 +21,33 @@ export default function Sidebar() {
   const [posting, setPosting] = useState(false);
 
   return (
-    <aside className="no-scrollbar sticky top-16 flex h-[calc(100dvh-64px)] flex-col overflow-y-auto px-3 py-4">
-      <nav aria-label="Điều hướng chính" className="flex flex-col gap-1">
-        {Object.values(sections).map(({ name, icon: Icon, href, accent }) => {
+    <aside className="no-scrollbar sticky top-0 flex h-dvh flex-col overflow-y-auto px-5 pb-4">
+      <Link href="/home" aria-label="Z4rum, về trang chủ" className="flex h-15 shrink-0 items-center font-logo text-[25px] text-white">Z4rum</Link>
+      <nav aria-label="Điều hướng chính" className="mt-2 flex flex-col">
+        {(Object.values(sections) as Section[]).map(({ name, icon, activeIcon, href }) => {
           const active = pathname.startsWith(href) || (href === "/profile" && !!user && pathname === `/users/${user.id}`);
           const badge = !mounted ? 0 : href === "/z4chat" ? unread : href === "/match" ? strangerUnread : 0;
+          const Icon = (active && activeIcon) || icon;
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`group relative flex min-h-12 items-center gap-3.5 rounded-full px-4 text-[15px] ${active ? "font-bold text-ink" : "font-semibold text-muted hover:text-white"}`}>
-              {active && <motion.span layoutId="sidebar-pill" transition={snappy} className={`absolute inset-0 rounded-[22px] rounded-bl-md ${accentBg[accent]}`} />}
-              <Icon size={21} className={`relative shrink-0 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 ${active ? "" : accentText[accent]}`} />
-              <span className="relative truncate">{name}</span>
-              {badge > 0 && <span className="pop-in relative ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-pink px-1.5 text-xs font-bold text-ink">{badge > 9 ? "9+" : badge}</span>}
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3.5 ${active ? "font-bold text-white" : "text-muted hover:text-white"}`}>
+              <Icon size={22} stroke={active ? 2.25 : 1.75} className="shrink-0" />
+              <span className="truncate">{name}</span>
+              {badge > 0 && <span className="ml-auto shrink-0 text-sm font-semibold text-sky">{badge > 9 ? "9+" : badge} mới</span>}
             </Link>
           );
         })}
       </nav>
-      <div className={`mt-4 flex flex-col gap-2 ${mounted ? "" : "invisible"}`}>
+      <div className={`mt-5 flex flex-col gap-2 ${mounted ? "" : "invisible"}`}>
         {mounted && token ? (
-          <button type="button" onClick={() => setPosting(true)} className="flex h-13 items-center justify-center gap-2 rounded-full bg-brand font-bold text-white hover:bg-brand-strong"><Plus size={20} strokeWidth={2.75} />Đăng bài</button>
+          <button type="button" onClick={() => setPosting(true)} className="flex h-11 items-center justify-center rounded-md bg-brand text-[15px] font-semibold text-white hover:bg-brand-strong">Đăng bài</button>
         ) : (
           <>
-            <Link href="/login" className="flex h-12 items-center justify-center rounded-full bg-brand font-bold text-white hover:bg-brand-strong">Đăng nhập</Link>
-            <Link href="/register" className="flex h-12 items-center justify-center rounded-full bg-raised font-bold hover:bg-line">Đăng ký</Link>
+            <Link href="/login" className="flex h-11 items-center justify-center rounded-md bg-brand text-[15px] font-semibold text-white hover:bg-brand-strong">Đăng nhập</Link>
+            <Link href="/register" className="flex h-11 items-center justify-center rounded-md border border-line-strong text-[15px] font-semibold hover:bg-raised">Đăng ký</Link>
           </>
         )}
       </div>
+      <div className="mt-auto pt-6"><Weather /></div>
       <PostModal isOpen={posting} onClose={() => setPosting(false)} />
     </aside>
   );

@@ -1,11 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BookOpen, MessageSquare, Plus, Search, Users } from "lucide-react";
-import { motion } from "framer-motion";
-import { snappy } from "@/lib/ui/motion";
-import { sections } from "@/lib/ui/sections";
-import PageBubble from "../_components/PageBubble";
+import { AlertTriangle, Plus, Search } from "@/lib/ui/icons";
+import PageHeader from "../_components/PageHeader";
 import { PostSkeleton } from "../_components/PostCard";
 import RequireAuth from "../_components/RequireAuth";
 import { useAuthStore } from "@/lib/store/useAuthStore";
@@ -24,10 +21,10 @@ import StoryForm from "./_components/StoryForm";
 type Tab = "characters" | "stories" | "sessions";
 type Scope = "mine" | "public";
 
-const TABS: Array<{ id: Tab; label: string; icon: typeof Users }> = [
-  { id: "characters", label: "Nhân vật", icon: Users },
-  { id: "stories", label: "Cốt truyện", icon: BookOpen },
-  { id: "sessions", label: "Đang chat", icon: MessageSquare },
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: "characters", label: "Nhân vật" },
+  { id: "stories", label: "Cốt truyện" },
+  { id: "sessions", label: "Đang chat" },
 ];
 
 export default function Z4chatHubPage() {
@@ -172,57 +169,48 @@ export default function Z4chatHubPage() {
     <div className="pb-8">
       <RequireAuth />
 
-      <PageBubble section={sections.z4chat} title="Z4chat">
-        Tạo nhân vật, dựng cốt truyện rồi nhập vai cùng họ. Họ nhớ chuyện cũ, và đôi khi nhắn bạn trước.
-      </PageBubble>
-      <div className="px-3 sm:px-5">
-
+      <PageHeader title="Z4chat" />
+      <div>
       {!aiReady && (
-        <div className="flex items-start gap-3 bg-[#fbbf24]/10 border border-[#fbbf24]/30 rounded-xl p-4 mb-6">
-          <AlertTriangle size={18} className="text-[#fbbf24] shrink-0 mt-0.5" />
-          <p className="text-[#fcd34d] text-[13px] leading-relaxed">
+        <div className="flex items-start gap-3 bg-warn/10 border border-warn/30 rounded-md p-4 mx-4 mt-4 sm:mx-5">
+          <AlertTriangle size={18} className="text-warn shrink-0 mt-0.5" />
+          <p className="text-warn text-[13px] leading-relaxed">
             Chưa cấu hình API key nào nên nhân vật chưa trả lời được. Thêm{" "}
-            <code className="text-[#fef3c7]">OPENAI_API_KEY</code> (hoặc OPENROUTER / GEMINI / GROQ / DEEPSEEK) vào{" "}
-            <code className="text-[#fef3c7]">frontend/.env.local</code> rồi khởi động lại là xong. Việc tạo nhân vật và
+            <code className="text-warn">OPENAI_API_KEY</code> (hoặc OPENROUTER / GEMINI / GROQ / DEEPSEEK) vào{" "}
+            <code className="text-warn">frontend/.env.local</code> rồi khởi động lại là xong. Việc tạo nhân vật và
             cốt truyện vẫn dùng bình thường.
           </p>
         </div>
       )}
 
-      <nav className="flex items-center gap-1 bg-surface rounded-[22px] p-1.5 mb-5">
+      <nav aria-label="Mục Z4chat" className="flex gap-6 border-b border-line px-4 sm:px-5">
         {TABS.map((item) => {
-          const Icon = item.icon;
           const active = tab === item.id;
           return (
             <button
               key={item.id}
-              aria-label={item.label}
+              type="button"
               onClick={() => setTab(item.id)}
               aria-pressed={active}
-              className={`relative flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[17px] text-sm font-bold ${active ? "text-ink" : "text-muted hover:text-white"}`}
+              className={`-mb-px flex h-12 items-center gap-1.5 border-b-2 text-[15px] ${active ? "border-white font-semibold text-white" : "border-transparent text-muted hover:text-white"}`}
             >
-              {active && <motion.span layoutId="z4chat-tab" transition={snappy} className="absolute inset-0 rounded-[17px] bg-violet" />}
-              <Icon size={16} className="relative hidden sm:block" />
-              <span className="relative">{item.label}</span>
-              {item.id === "sessions" && unreadTotal > 0 && (
-                <span className="relative min-w-5 h-5 px-1 rounded-full bg-pink text-ink text-[11px] font-bold flex items-center justify-center">
-                  {unreadTotal}
-                </span>
-              )}
+              {item.label}
+              {item.id === "sessions" && unreadTotal > 0 && <span className="text-sm font-semibold text-sky">{unreadTotal}</span>}
             </button>
           );
         })}
       </nav>
 
       {tab !== "sessions" && (
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-1 bg-surface rounded-full p-1">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5">
+          <div className="flex gap-5">
             {(["mine", "public"] as Scope[]).map((value) => (
               <button
                 key={value}
                 onClick={() => setScope(value)}
-                className={`px-4 h-9 rounded-full text-xs font-bold ${
-                  scope === value ? "bg-raised text-white" : "text-faint hover:text-muted"
+                aria-pressed={scope === value}
+                className={`h-11 text-sm ${
+                  scope === value ? "font-semibold text-white" : "text-muted hover:text-white"
                 }`}
               >
                 {value === "mine" ? "Của tôi" : "Cộng đồng"}
@@ -236,36 +224,36 @@ export default function Z4chatHubPage() {
                 ? setCharacterForm({ open: true, editing: null })
                 : setStoryForm({ open: true, editing: null })
             }
-            className="flex items-center gap-2 px-4 h-11 rounded-full bg-brand text-white text-sm font-bold hover:bg-brand-strong"
+            className="flex items-center gap-2 px-4 h-10 rounded-md bg-brand text-white text-sm font-semibold hover:bg-brand-strong"
           >
-            <Plus size={16} />
+            <Plus size={18} />
             {tab === "characters" ? "Tạo nhân vật" : "Tạo cốt truyện"}
           </button>
         </div>
       )}
 
       {tab !== "sessions" && !loading && (tab === "characters" ? scopedCharacters : scopedStories).length > 6 && (
-        <div className="mb-4 space-y-3">
-          <label className="flex items-center gap-2.5 h-11 px-4 rounded-full bg-surface text-muted">
-            <Search size={16} className="shrink-0" />
+        <div className="border-b border-line">
+          <label className="flex items-center gap-3 h-13 px-4 text-muted sm:px-5">
+            <Search size={20} className="shrink-0" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={tab === "characters" ? "Tìm theo tên hoặc thể loại" : "Tìm cốt truyện hoặc thể loại"}
               aria-label={tab === "characters" ? "Tìm nhân vật" : "Tìm cốt truyện"}
-              className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-faint outline-none"
+              className="min-w-0 flex-1 bg-transparent text-fg placeholder:text-faint outline-none"
             />
           </label>
           {tagChoices.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            <div className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:px-5">
               {[null, ...tagChoices].map((value) => (
                 <button
                   key={value ?? "all"}
                   onClick={() => setTag(value)}
                   aria-pressed={activeTag === value}
-                  className={`shrink-0 h-11 px-4 rounded-full text-xs font-bold ${
-                    activeTag === value ? "bg-violet text-ink" : "bg-raised text-muted hover:text-white"
+                  className={`shrink-0 h-10 px-3.5 rounded-md border text-sm ${
+                    activeTag === value ? "border-fg bg-fg font-semibold text-ink" : "border-line text-muted hover:text-white"
                   }`}
                 >
                   {value ?? "Tất cả"}
@@ -277,7 +265,7 @@ export default function Z4chatHubPage() {
       )}
 
       {loading ? (
-        <div aria-label="Đang tải" className="grid gap-4 sm:grid-cols-2"><PostSkeleton /><PostSkeleton /></div>
+        <div aria-label="Đang tải"><PostSkeleton /><PostSkeleton /></div>
       ) : tab !== "sessions" && filtering && !(tab === "characters" ? visibleCharacters : visibleStories).length ? (
         <div className="text-center text-muted text-sm py-10">
           <p>Không có kết quả nào khớp.</p>
@@ -286,14 +274,14 @@ export default function Z4chatHubPage() {
               setQuery("");
               setTag(null);
             }}
-            className="mt-3 h-11 px-5 rounded-full bg-raised text-white text-sm font-bold hover:bg-line"
+            className="mt-3 h-11 px-5 rounded-md bg-raised text-white text-sm font-bold hover:bg-line"
           >
             Bỏ lọc
           </button>
         </div>
       ) : tab === "characters" ? (
         visibleCharacters.length ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
             {visibleCharacters.map((character) => (
               <CharacterCard
                 key={character.id}
@@ -307,7 +295,6 @@ export default function Z4chatHubPage() {
           </div>
         ) : (
           <EmptyState
-            icon={<Users size={22} />}
             title={scope === "mine" ? "Bạn chưa có nhân vật nào" : "Chưa ai chia sẻ nhân vật"}
             body={
               scope === "mine"
@@ -323,7 +310,7 @@ export default function Z4chatHubPage() {
         )
       ) : tab === "stories" ? (
         visibleStories.length ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
             {visibleStories.map((story) => (
               <StoryCard
                 key={story.id}
@@ -336,7 +323,6 @@ export default function Z4chatHubPage() {
           </div>
         ) : (
           <EmptyState
-            icon={<BookOpen size={22} />}
             title={scope === "mine" ? "Chưa có cốt truyện nào" : "Chưa ai chia sẻ cốt truyện"}
             body="Cốt truyện cho nhân vật một bối cảnh, một vai cho bạn, và một màn mở đầu — nhờ vậy hội thoại có hướng đi chứ không lan man. Không có cũng chat được."
             action={
@@ -347,16 +333,15 @@ export default function Z4chatHubPage() {
           />
         )
       ) : sessions.length ? (
-        <div className="space-y-3">
+        <div>
           {sessions.map((session) => (
             <SessionCard key={session.id} session={session} onDelete={() => handleDeleteSession(session)} />
           ))}
         </div>
       ) : (
         <EmptyState
-          icon={<MessageSquare size={22} />}
           title="Chưa có cuộc trò chuyện nào"
-          body="Chọn một nhân vật ở tab Nhân vật rồi bấm “Bắt đầu chat”."
+          body="Chọn một nhân vật ở tab Nhân vật để bắt đầu."
           action={{ label: "Xem nhân vật", onClick: () => setTab("characters") }}
         />
       )}
@@ -404,25 +389,22 @@ export default function Z4chatHubPage() {
 }
 
 function EmptyState({
-  icon,
   title,
   body,
   action,
 }: {
-  icon: React.ReactNode;
   title: string;
   body: string;
   action?: { label: string; onClick: () => void };
 }) {
   return (
-    <div className="flex flex-col items-center text-center bg-surface rounded-[26px] px-6 py-12">
-      <div className="p-4 rounded-[34%] bg-violet text-ink mb-4">{icon}</div>
+    <div className="flex flex-col items-center text-center px-6 py-14">
       <h3 className="text-white font-bold mb-2">{title}</h3>
       <p className="text-muted text-[13px] leading-relaxed max-w-sm">{body}</p>
       {action && (
         <button
           onClick={action.onClick}
-          className="mt-5 flex items-center gap-2 px-5 h-11 rounded-full bg-brand text-white text-sm font-bold hover:bg-brand-strong"
+          className="mt-5 flex items-center gap-2 px-5 h-11 rounded-md bg-brand text-white text-sm font-bold hover:bg-brand-strong"
         >
           <Plus size={16} />
           {action.label}

@@ -4,27 +4,18 @@ import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useSocketStore } from "@/lib/store/useSocketStore";
 import { useMatchStore } from "@/lib/store/useMatchStore";
 import RequireAuth from "../_components/RequireAuth";
-import Avatar from "../_components/Avatar";
 import { ChatInput, MessageBubble } from "../_components/ChatParts";
-import PageBubble from "../_components/PageBubble";
+import PageHeader from "../_components/PageHeader";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Search, Users, VenetianMask, X } from "lucide-react";
-import { snappy, soft } from "@/lib/ui/motion";
-import { sections } from "@/lib/ui/sections";
+import { Spy, X } from "@/lib/ui/icons";
+import { quick } from "@/lib/ui/motion";
 import { useToast } from "@/lib/ui/toast";
 
 const modes = [
-  { id: "normal", title: "Ai cũng được", hint: "Ghép cả nam và nữ", icon: Users },
-  { id: "opposite", title: "Khác giới", hint: "Chỉ ghép khác giới", icon: Heart },
+  { id: "normal", title: "Ai cũng được", hint: "Ghép cả nam và nữ" },
+  { id: "opposite", title: "Khác giới", hint: "Chỉ ghép khác giới" },
 ] as const;
 const openers = ["Hello, bạn ở đâu á?", "Đang nghe bài gì đó?", "Kể mình nghe một chuyện vui đi"];
-const crowd = [
-  { color: "bg-sun", position: "left-1 top-8" },
-  { color: "bg-mint", position: "right-2 top-3" },
-  { color: "bg-violet", position: "bottom-5 right-4" },
-  { color: "bg-orange", position: "bottom-9 left-3" },
-];
-
 export default function MatchPage() {
   const { user } = useAuthStore();
   const { socket } = useSocketStore();
@@ -132,24 +123,24 @@ export default function MatchPage() {
 
   if (sessionId)
     return (
-      <div className="px-3 py-4 sm:px-5">
+      <div>
         <RequireAuth />
-        <div className="mobile-chat-panel flex h-[calc(100dvh-96px)] flex-col overflow-hidden rounded-[26px] bg-surface">
-          <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+        <div className="mobile-chat-panel flex h-dvh flex-col overflow-hidden">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2.5">
             <div className="flex items-center gap-3">
-              <span className="pop-in flex h-11 w-11 items-center justify-center rounded-[34%] bg-pink text-ink"><VenetianMask size={24} /></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-raised"><Spy size={22} /></span>
               <div><h1 className="font-bold">Người lạ</h1><p className="text-xs text-muted">Hai bên đều ẩn danh</p></div>
             </div>
-            <button type="button" onClick={handleEndSession} className="flex h-11 items-center gap-2 rounded-full bg-danger-bg px-4 text-sm font-bold text-danger hover:bg-danger-line"><X size={17} />Kết thúc</button>
+            <button type="button" onClick={handleEndSession} className="flex h-11 items-center gap-2 rounded-md border border-danger-line px-4 text-sm font-semibold text-danger hover:bg-danger-bg"><X size={17} />Kết thúc</button>
           </div>
 
           <div ref={chatContainerRef} role="log" aria-label="Tin nhắn" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3">
             {messages.length === 0 && (
               <div className="m-auto max-w-xs text-center">
-                <p className="font-display text-xl">Hai bạn đã gặp nhau</p>
+                <p className="text-xl font-bold">Hai bạn đã gặp nhau</p>
                 <p className="mb-4 mt-1 text-sm text-muted">Chưa biết nói gì? Chọn một câu.</p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {openers.map((line) => <button key={line} type="button" onClick={() => setMessageInput(line)} className="min-h-11 rounded-full bg-raised px-4 text-sm font-semibold hover:bg-line">{line}</button>)}
+                  {openers.map((line) => <button key={line} type="button" onClick={() => setMessageInput(line)} className="min-h-11 rounded-md bg-raised px-4 text-sm font-semibold hover:bg-line">{line}</button>)}
                 </div>
               </div>
             )}
@@ -166,37 +157,30 @@ export default function MatchPage() {
 
   return (
     <div className="pb-8">
-      <RequireAuth />
-      <PageBubble section={sections.match} title="Chat với người lạ">Bảnh ghép kèo. Anh em mở lời.</PageBubble>
-      <div className="px-3 sm:px-5">
+      <PageHeader title="Chat với người lạ" />
+      <div className="px-4 pt-7 sm:px-5">
         <AnimatePresence mode="wait" initial={false}>
           {finding ? (
-            <motion.div key="finding" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={soft} className="flex flex-col items-center rounded-[28px] bg-surface px-5 pb-8 pt-6 text-center">
-              <div aria-hidden className="relative flex h-60 w-60 items-center justify-center">
-                {[0, 1, 2].map((ring) => <span key={ring} className="absolute inset-0 rounded-full border-2 border-pink opacity-0" style={{ animation: `ripple 2.7s ${ring * 0.9}s ease-out infinite` }} />)}
-                {crowd.map(({ color, position }, index) => <span key={position} className={`absolute flex h-11 w-11 items-center justify-center rounded-[34%] font-display text-lg text-ink ${color} ${position}`} style={{ animation: `bob ${2 + index * 0.35}s ease-in-out infinite` }}>?</span>)}
-                <Avatar src={user?.avatarUrl} name={user?.username} className="relative h-20 w-20 text-3xl" />
-              </div>
-              <p role="status" className="mt-2 text-lg font-extrabold">Đang tìm người cho bạn…</p>
-              <p className="mt-1 text-sm text-muted">Giữ trang này mở nhé, có người là vào chat luôn.</p>
-              <button type="button" onClick={handleStopFinding} className="mt-6 flex h-12 items-center gap-2 rounded-full bg-raised px-6 font-bold hover:bg-line"><X size={18} />Huỷ tìm</button>
+            <motion.div key="finding" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={quick}>
+              <h2 role="status" className="text-[27px] font-bold leading-tight">Đang tìm người cho bạn…</h2>
+              <p className="mt-1.5 text-muted">Giữ trang này mở nhé, có người là vào chat luôn.</p>
+              <div aria-hidden className="mt-7 h-1 overflow-hidden bg-raised"><div className="h-full w-1/3 bg-brand" style={{ animation: "searching 1.6s ease-in-out infinite" }} /></div>
+              <button type="button" onClick={handleStopFinding} className="mt-7 h-12 w-full rounded-md border border-line-strong font-semibold hover:bg-raised">Huỷ tìm</button>
             </motion.div>
           ) : (
-            <motion.div key="choose" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={soft}>
-              <h2 className="mb-3 font-extrabold">Bạn muốn gặp ai?</h2>
-              <div className="grid grid-cols-2 gap-3">
-                {modes.map(({ id, title, hint, icon: Icon }) => {
-                  const active = selectedMode === id;
-                  return (
-                    <button key={id} type="button" aria-pressed={active} onClick={() => setSelectedMode(id)} className={`relative flex min-h-36 flex-col justify-between overflow-hidden rounded-[26px] p-4 text-left ${active ? "text-ink" : "bg-surface hover:bg-raised"}`}>
-                      {active && <motion.span layoutId="match-mode" transition={snappy} className="absolute inset-0 rounded-[26px] bg-pink" />}
-                      <Icon size={30} className={`relative transition-transform duration-300 ${active ? "-rotate-12 scale-110" : "text-pink"}`} />
-                      <span className="relative"><span className="block font-extrabold">{title}</span><span className={`mt-0.5 block text-sm ${active ? "" : "text-muted"}`}>{hint}</span></span>
-                    </button>
-                  );
-                })}
+            <motion.div key="choose" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={quick}>
+              <h2 id="match-title" className="text-[27px] font-bold leading-tight">Bạn muốn gặp ai?</h2>
+              <p className="mt-1.5 text-muted">Hai bên đều ẩn danh. Có người là vào chat luôn.</p>
+              <div role="radiogroup" aria-labelledby="match-title" className="mt-5 border-b border-line">
+                {modes.map(({ id, title, hint }) => (
+                  <label key={id} className="flex cursor-pointer items-center gap-3.5 border-t border-line py-4 has-focus-visible:outline-2 has-focus-visible:outline-sky">
+                    <input type="radio" name="match-mode" checked={selectedMode === id} onChange={() => setSelectedMode(id)} className="peer sr-only" />
+                    <span aria-hidden className="h-[22px] w-[22px] shrink-0 rounded-full border-2 border-line-strong peer-checked:border-[7px] peer-checked:border-brand peer-checked:bg-white" />
+                    <span><span className="block text-[17px] font-semibold">{title}</span><span className="mt-0.5 block text-sm text-muted">{hint}</span></span>
+                  </label>
+                ))}
               </div>
-              <button type="button" onClick={handleStartFinding} disabled={!socket || !user} className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-base font-extrabold text-white hover:bg-brand-strong disabled:opacity-50"><Search size={20} />{socket && user ? "Tìm người để chat" : "Đang kết nối…"}</button>
+              <button type="button" onClick={handleStartFinding} disabled={!socket || !user} className="mt-7 h-13 w-full rounded-md bg-brand font-semibold text-white hover:bg-brand-strong disabled:opacity-50">{socket && user ? "Tìm người để chat" : "Đang kết nối…"}</button>
             </motion.div>
           )}
         </AnimatePresence>

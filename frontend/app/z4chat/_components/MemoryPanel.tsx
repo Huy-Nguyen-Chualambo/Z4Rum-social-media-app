@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BookOpen, Loader2, Pin, PinOff, Plus, Sparkles, Trash2, User } from "lucide-react";
+import { BookOpen, Loader2, Pin, PinOff, Plus, FileText, Trash2, User } from "@/lib/ui/icons";
 import { z4chatApi } from "@/lib/api/z4chatApi";
 import { useToast } from "@/lib/ui/toast";
 import type { Z4Memory, Z4Session } from "@/lib/z4chat/types";
@@ -140,7 +140,7 @@ export default function MemoryPanel({
 
       {/* Tier 1 - the user's own hard facts. */}
       <Tier
-        icon={<Pin size={14} className="text-[#fbbf24]" />}
+        icon={<Pin size={14} className="text-warn" />}
         title="Ký ức đã ghim"
         note={`${pinned.length} đang gửi`}
       >
@@ -171,8 +171,8 @@ export default function MemoryPanel({
             {memories.map((memory) => (
               <li
                 key={memory.id}
-                className={`flex items-start gap-2 rounded-xl px-3 py-2 border ${
-                  memory.pinned ? "border-[#fbbf24]/25 bg-[#fbbf24]/5" : "border-line opacity-60"
+                className={`flex items-start gap-2 rounded-md px-3 py-2 border ${
+                  memory.pinned ? "border-warn/25 bg-warn/5" : "border-line opacity-60"
                 }`}
               >
                 <span className="flex-1 min-w-0 text-fg text-[13px] leading-snug break-words">
@@ -184,7 +184,7 @@ export default function MemoryPanel({
                 <button
                   onClick={() => handleTogglePin(memory)}
                   disabled={busyId === memory.id}
-                  className="p-1 rounded-xl text-faint hover:text-[#fbbf24] disabled:opacity-40 shrink-0"
+                  className="p-1 rounded-md text-faint hover:text-warn disabled:opacity-40 shrink-0"
                   aria-label={memory.pinned ? "Bỏ ghim" : "Ghim lại"}
                   title={memory.pinned ? "Bỏ ghim (không gửi nữa)" : "Ghim lại"}
                 >
@@ -193,7 +193,7 @@ export default function MemoryPanel({
                 <button
                   onClick={() => handleDelete(memory)}
                   disabled={busyId === memory.id}
-                  className="p-1 rounded-xl text-faint hover:text-danger disabled:opacity-40 shrink-0"
+                  className="p-1 rounded-md text-faint hover:text-danger disabled:opacity-40 shrink-0"
                   aria-label="Xoá ký ức"
                 >
                   <Trash2 size={13} />
@@ -206,7 +206,7 @@ export default function MemoryPanel({
 
       {/* Tier 2 - the rolling summary. */}
       <Tier
-        icon={<Sparkles size={14} className="text-sky" />}
+        icon={<FileText size={14} className="text-sky" />}
         title="Tóm tắt chuyện đã xảy ra"
         note={session.summarizedUpTo ? `đã nén ${session.summarizedUpTo} tin nhắn đầu` : "chưa cần nén"}
       >
@@ -222,14 +222,14 @@ export default function MemoryPanel({
           disabled={compacting}
           className="flex items-center gap-1.5 mt-3 text-sky hover:text-sky text-xs font-semibold disabled:opacity-40"
         >
-          {compacting ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+          {compacting ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
           {compacting ? "Đang nén…" : "Nén ký ức ngay"}
         </button>
       </Tier>
 
       {/* Tier 3 - raw tail. */}
       <Tier
-        icon={<Sparkles size={14} className="text-sky" />}
+        icon={<FileText size={14} className="text-sky" />}
         title="Tin nhắn gửi nguyên văn"
         note={`${verbatimCount} tin gần nhất`}
       >
@@ -259,7 +259,7 @@ function Tier({
         <h3 className="text-fg text-sm font-bold">{title}</h3>
         {note && <span className="text-faint text-[11px]">{note}</span>}
       </div>
-      <div className="bg-surface border border-line rounded-xl p-4">{children}</div>
+      <div className="bg-surface border border-line rounded-md p-4">{children}</div>
     </section>
   );
 }

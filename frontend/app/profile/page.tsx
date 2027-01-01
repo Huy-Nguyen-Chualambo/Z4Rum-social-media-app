@@ -16,7 +16,7 @@ export default function ProfilePage() {
   }, [user, router]);
 
   return (
-    <div className="px-3 py-4 sm:px-5">
+    <div>
       <RequireAuth />
       <PostSkeleton />
     </div>

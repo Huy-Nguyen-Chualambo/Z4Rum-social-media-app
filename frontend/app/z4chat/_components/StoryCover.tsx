@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen } from "@/lib/ui/icons";
 
 /** A story's picture, or a plain book tile when it has none or it fails to load. */
 export default function StoryCover({ src, className }: { src?: string | null; className: string }) {
@@ -11,7 +11,7 @@ export default function StoryCover({ src, className }: { src?: string | null; cl
       <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} className={`${className} bg-raised object-cover`} />
     );
   return (
-    <div className={`${className} flex items-center justify-center bg-violet text-ink`}>
+    <div className={`${className} flex items-center justify-center bg-raised text-faint`}>
       <BookOpen size={24} />
     </div>
   );

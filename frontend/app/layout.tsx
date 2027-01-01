@@ -14,8 +14,8 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
 
-const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700", "800"], variable: "--font-body" });
-/** Titles only: it shouts. */
+const body = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
+/** The Z4rum wordmark only. */
 const loud = Dela_Gothic_One({ subsets: ["latin", "vietnamese"], weight: "400", variable: "--font-loud" });
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f1014",
+  themeColor: "#101010",
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
@@ -58,10 +58,10 @@ export default function RootLayout({
             shell={
               <div className="min-h-screen bg-ink font-sans text-fg app-shell">
                 <Navbar />
-                <div className="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-[232px_minmax(0,1fr)] lg:grid-cols-[232px_minmax(0,1fr)_300px]">
+                <div className="max-w-[1160px] mx-auto grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)_280px]">
                   <div className="hidden md:block"><Sidebar /></div>
 
-                  <main id="main-content" className="min-h-screen w-full min-w-0">
+                  <main id="main-content" className="min-h-screen w-full min-w-0 border-line md:border-x">
                     {children}
                   </main>
                   <RightRail />

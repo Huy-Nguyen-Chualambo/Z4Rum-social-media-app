@@ -1,7 +1,7 @@
 "use client";
 import Avatar from "@/app/_components/Avatar";
 import { useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "@/lib/ui/icons";
 import { bestStoriesFirst, isGoodFit } from "@/lib/z4chat/browse";
 import type { Z4Character, Z4Story } from "@/lib/z4chat/types";
 import Modal from "./Modal";
@@ -48,7 +48,7 @@ export default function StartChatModal({
         </>
       }
     >
-      <div className="flex items-center gap-4 mb-6 bg-surface border border-line rounded-xl p-4">
+      <div className="flex items-center gap-4 mb-5 border-b border-line pb-5">
         <Avatar src={character.avatarUrl} name={character.name} className="h-14 w-14 text-2xl" />
         <div className="min-w-0">
           <h3 className="text-white font-bold truncate">{character.name}</h3>
@@ -63,35 +63,34 @@ export default function StartChatModal({
       <div className="space-y-2">
         <button
           onClick={() => setStoryId(null)}
-          className={`w-full text-left p-4 rounded-xl border transition-all ${
+          className={`w-full text-left p-4 rounded-md border transition-all ${
             storyId === null
-              ? "border-violet bg-violet/15"
+              ? "border-brand bg-brand/15"
               : "border-line hover:bg-raised/60"
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <Sparkles size={16} className="text-sky shrink-0" />
             <span className="text-white font-semibold text-sm">Không cần cốt truyện</span>
           </div>
-          <p className="text-faint text-xs mt-1 ml-[26px]">Trò chuyện tự do, câu chuyện tự nảy ra khi chat.</p>
+          <p className="text-faint text-xs mt-1">Trò chuyện tự do, câu chuyện tự nảy ra khi chat.</p>
         </button>
 
         {bestStoriesFirst(character, stories).map((story) => (
           <button
             key={story.id}
             onClick={() => setStoryId(story.id)}
-            className={`flex w-full items-center gap-3.5 text-left p-3 rounded-xl border transition-all ${
+            className={`flex w-full items-center gap-3.5 text-left p-3 rounded-md border transition-all ${
               storyId === story.id
-                ? "border-violet bg-violet/15"
+                ? "border-brand bg-brand/15"
                 : "border-line hover:bg-raised/60"
             }`}
           >
-            <StoryCover src={story.coverUrl} className="h-[72px] w-[92px] shrink-0 rounded-[14px]" />
+            <StoryCover src={story.coverUrl} className="h-[72px] w-[92px] shrink-0 rounded-md" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-white font-semibold text-sm truncate">{story.title}</span>
                 {isGoodFit(character, story) && (
-                  <span className="ml-auto shrink-0 rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold text-ink">
+                  <span className="ml-auto shrink-0 rounded-md bg-brand px-2.5 py-0.5 text-[11px] font-bold text-white">
                     Hợp nhất
                   </span>
                 )}

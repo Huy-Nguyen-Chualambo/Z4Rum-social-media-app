@@ -1,15 +1,7 @@
 "use client";
 import { useState } from "react";
-import { accentBg, type Accent } from "@/lib/ui/sections";
 
-const palette: Accent[] = ["sky", "pink", "sun", "mint", "violet", "orange"];
-const pick = (seed: string) => {
-  let hash = 0;
-  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return palette[hash % palette.length];
-};
-
-/** A photo, or the person's initial on a colour that stays theirs. */
+/** A photo, or the person's initial. */
 export default function Avatar({
   src, name, className = "h-10 w-10 text-base",
 }: {
@@ -20,12 +12,12 @@ export default function Avatar({
 }) {
   const [broken, setBroken] = useState<string | null>(null);
   const label = name?.trim() || "?";
-  const shape = `${className} shrink-0 rounded-[34%]`;
+  const shape = `${className} shrink-0 rounded-md`;
   if (src && broken !== src)
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={label} loading="lazy" onError={() => setBroken(src)} className={`${shape} bg-raised object-cover`} />;
   return (
-    <span role="img" aria-label={label} className={`${shape} ${accentBg[pick(label)]} inline-flex select-none items-center justify-center font-extrabold uppercase text-ink`}>
+    <span role="img" aria-label={label} className={`${shape} bg-[#2b2b2b] inline-flex select-none items-center justify-center font-semibold uppercase text-fg`}>
       {Array.from(label)[0]}
     </span>
   );

@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
-import { X } from "lucide-react";
+import { X } from "@/lib/ui/icons";
 import { soft } from "@/lib/ui/motion";
 
 /** Open sheets, newest last: Escape closes only the top one. */
@@ -78,7 +78,7 @@ function Panel({ title, onClose, children, footer, maxWidth = "max-w-xl" }: Shee
     }
   };
 
-  const hidden = phone ? { y: "100%" } : { opacity: 0, scale: 0.92, y: 24 };
+  const hidden = phone ? { y: "100%" } : { opacity: 0, scale: 0.98, y: 8 };
   return (
     <div
       className="fixed inset-x-0 z-[200] flex items-end justify-center sm:items-center sm:p-4"
@@ -100,7 +100,7 @@ function Panel({ title, onClose, children, footer, maxWidth = "max-w-xl" }: Shee
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative flex max-h-[92%] w-full flex-col rounded-t-[28px] border border-line bg-surface text-fg outline-none sm:rounded-[28px] ${maxWidth}`}
+        className={`relative flex max-h-[92%] w-full flex-col rounded-t-xl border border-line bg-surface text-fg outline-none sm:rounded-lg ${maxWidth}`}
         initial={hidden}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ ...hidden, transition: { duration: 0.18, ease: "easeIn" } }}
@@ -113,11 +113,11 @@ function Panel({ title, onClose, children, footer, maxWidth = "max-w-xl" }: Shee
         onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 600) onClose(); }}
       >
         <div className="shrink-0 touch-none px-5 pb-3 pt-2.5 sm:px-6 sm:pt-5" onPointerDown={(event) => phone && drag.start(event)}>
-          <div aria-hidden className="mx-auto mb-2 h-1.5 w-11 rounded-full bg-line-strong sm:hidden" />
+          <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" />
           <div className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="min-w-0 truncate text-lg font-extrabold">{title}</h2>
-            <button type="button" aria-label="Đóng" onPointerDown={(event) => event.stopPropagation()} onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-raised text-muted hover:text-white">
-              <X size={18} />
+            <h2 id={titleId} className="min-w-0 truncate text-lg font-bold">{title}</h2>
+            <button type="button" aria-label="Đóng" onPointerDown={(event) => event.stopPropagation()} onClick={onClose} className="flex -mr-3 h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-white">
+              <X size={22} />
             </button>
           </div>
         </div>

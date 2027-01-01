@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Send } from "lucide-react";
+import { Loader2, Send } from "@/lib/ui/icons";
 import { postApi, type PostComment, type PostItem } from "@/lib/api/postApi";
 import { soft } from "@/lib/ui/motion";
 import { useToast } from "@/lib/ui/toast";
@@ -81,14 +81,14 @@ export function CommentInput({ comments }: { comments: Comments }) {
         onChange={(event) => setText(event.target.value)}
         aria-label="Viết bình luận"
         placeholder="Góp một câu…"
-        className="h-12 min-w-0 flex-1 rounded-full bg-raised px-5 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-sky"
+        className="h-12 min-w-0 flex-1 rounded-md bg-raised px-5 text-[15px] outline-none placeholder:text-faint focus:ring-2 focus:ring-brand"
       />
       <button
         type="submit"
         disabled={sending || !text.trim()}
         aria-busy={sending}
         aria-label={sending ? "Đang xử lý bình luận" : "Gửi bình luận"}
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white hover:bg-brand-strong disabled:bg-raised disabled:text-faint"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand text-white hover:bg-brand-strong disabled:bg-raised disabled:text-faint"
       >
         {sending ? <Loader2 size={20} className="animate-spin" /> : <Send size={20} />}
       </button>
@@ -99,25 +99,25 @@ export function CommentInput({ comments }: { comments: Comments }) {
 export function CommentList({ comments }: { comments: Comments }) {
   const { items, loading, more } = comments;
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col">
       <AnimatePresence initial={false}>
         {items.map((item) => (
           <motion.div
             key={item.id}
             layout
-            initial={{ opacity: 0, scale: 0.8, y: -12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={soft}
-            className="max-w-full origin-bottom-left rounded-[20px] rounded-bl-md bg-raised px-4 py-2.5"
+            className="border-b border-line py-3 last:border-b-0"
           >
             <p className="whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">{item.content}</p>
-            <time dateTime={item.createdAt} title={fullTime(item.createdAt)} className="text-xs text-faint">{relativeTime(item.createdAt)}</time>
+            <time dateTime={item.createdAt} title={fullTime(item.createdAt)} className="text-[13px] text-faint">{relativeTime(item.createdAt)}</time>
           </motion.div>
         ))}
       </AnimatePresence>
       {loading && <Loader2 aria-label="Đang tải bình luận" size={22} className="my-4 animate-spin self-center text-sky" />}
       {!loading && !items.length && <p className="self-center py-6 text-sm text-muted">Chưa ai nói gì. Bạn mở lời đi.</p>}
-      {!loading && more && <button type="button" onClick={more} className="min-h-11 self-center rounded-full px-4 text-sm font-bold text-sky hover:bg-raised">Xem thêm bình luận</button>}
+      {!loading && more && <button type="button" onClick={more} className="min-h-11 self-center rounded-md px-4 text-sm font-bold text-sky hover:bg-raised">Xem thêm bình luận</button>}
     </div>
   );
 }
@@ -142,9 +142,9 @@ export default function PostSheet({ post, onClose, onCommented }: { post: PostIt
           <p className="mt-3 whitespace-pre-wrap text-[17px] leading-relaxed [overflow-wrap:anywhere]">{shown.content}</p>
           {shown.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={shown.imageUrl} alt="" className="mt-3 max-h-[60dvh] w-full rounded-[20px] bg-ink object-contain" />
+            <img src={shown.imageUrl} alt="" className="mt-3 max-h-[60dvh] w-full rounded-md bg-ink object-contain" />
           )}
-          <div className="mt-5 border-t border-line pt-5"><CommentList comments={comments} /></div>
+          <div className="mt-4 border-t border-line pt-1"><CommentList comments={comments} /></div>
         </>
       )}
     </Sheet>

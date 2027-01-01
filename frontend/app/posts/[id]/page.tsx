@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/lib/ui/icons";
 import RequireAuth from "@/app/_components/RequireAuth";
 import PostCard, { PostSkeleton } from "@/app/_components/PostCard";
 import { CommentInput, CommentList, useComments } from "@/app/_components/PostComments";
@@ -26,18 +26,18 @@ export default function PostPage() {
   }, [id, token]);
 
   return (
-    <div className="space-y-4 px-3 py-4 sm:px-5">
+    <div className="pb-8">
       <RequireAuth />
-      <Link href="/home" className="inline-flex h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-bold hover:bg-raised"><ArrowLeft size={18} />Trang chủ</Link>
+      <Link href="/home" className="flex h-15 items-center gap-2 border-b border-line px-4 text-sm font-semibold hover:text-sky sm:px-5"><ArrowLeft size={18} />Trang chủ</Link>
       {missing ? (
-        <div className="rounded-[26px] bg-surface p-8 text-center">
+        <div className="px-5 py-12 text-center">
           <h1 className="font-bold">Không mở được bài viết</h1>
           <p className="mt-1 text-sm text-muted">Bài có thể đã bị xoá, hoặc liên kết bị sai.</p>
         </div>
       ) : post ? (
         <>
           <PostCard post={post} likesCount={post._count?.likes ?? 0} commentCount={(post._count?.comments ?? 0) + added} />
-          <section aria-label="Bình luận" className="space-y-4 rounded-[26px] bg-surface p-4 sm:p-5">
+          <section aria-label="Bình luận" className="space-y-2 px-4 py-4 sm:px-5">
             <CommentInput comments={comments} />
             <CommentList comments={comments} />
           </section>

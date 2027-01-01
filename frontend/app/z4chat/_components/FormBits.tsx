@@ -1,10 +1,10 @@
 "use client";
-import { X } from "lucide-react";
+import { X } from "@/lib/ui/icons";
 
 /** Form primitives shared by the character and story forms. */
 
 const baseInput =
-  "w-full bg-raised rounded-[18px] px-4 py-2.5 text-fg placeholder:text-faint outline-none focus:ring-2 focus:ring-inset focus:ring-violet";
+  "w-full bg-raised rounded-md px-4 py-2.5 text-fg placeholder:text-faint outline-none focus:ring-2 focus:ring-inset focus:ring-brand";
 
 export function Field({
   label,
@@ -47,11 +47,11 @@ export function TagInput({ value, onChange }: { value: string[]; onChange: (tags
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-raised rounded-[18px] focus-within:ring-2 focus-within:ring-inset focus-within:ring-violet px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2 bg-raised rounded-md focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand px-3 py-2">
       {value.map((tag) => (
         <span
           key={tag}
-          className="flex items-center gap-1.5 bg-violet text-ink text-xs font-semibold px-2.5 py-1 rounded-xl"
+          className="flex items-center gap-1.5 bg-brand text-white text-xs font-semibold px-2.5 py-1 rounded-md"
         >
           {tag}
           <button type="button" aria-label={`Bỏ thẻ ${tag}`} onClick={() => onChange(value.filter((item) => item !== tag))}>
@@ -98,11 +98,11 @@ export function Toggle({
     >
       <span
         className={`mt-0.5 w-10 h-6 rounded-full shrink-0 transition-colors relative ${
-          checked ? "bg-mint" : "bg-raised border border-line"
+          checked ? "bg-brand" : "bg-raised border border-line"
         }`}
       >
         <span
-          className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 ease-[var(--spring)] ${checked ? "left-5" : "left-1"}`}
+          className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 ease-out ${checked ? "left-5" : "left-1"}`}
         />
       </span>
       <span className="min-w-0">
@@ -120,7 +120,7 @@ export function PrimaryButton({
   return (
     <button
       {...props}
-      className={`px-5 py-2.5 bg-brand text-white font-bold rounded-full  transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed  ${props.className || ""}`}
+      className={`px-5 py-2.5 bg-brand text-white font-bold rounded-md  disabled:opacity-40 disabled:cursor-not-allowed  ${props.className || ""}`}
     >
       {children}
     </button>
@@ -131,7 +131,7 @@ export function GhostButton({ children, ...props }: React.ButtonHTMLAttributes<H
   return (
     <button
       {...props}
-      className={`px-4 py-2.5 rounded-full bg-raised text-fg font-semibold hover:bg-line disabled:opacity-40 disabled:cursor-not-allowed ${props.className || ""}`}
+      className={`px-4 py-2.5 rounded-md bg-raised text-fg font-semibold hover:bg-line disabled:opacity-40 disabled:cursor-not-allowed ${props.className || ""}`}
     >
       {children}
     </button>

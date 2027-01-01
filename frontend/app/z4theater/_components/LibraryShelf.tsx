@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/lib/ui/icons";
 import {
   forgetWatched,
   useLibrary,
@@ -20,7 +20,7 @@ const clock = (seconds: number) => {
     : `${minutes}:${rest}`;
 };
 const poster =
-  "relative block aspect-[2/3] overflow-hidden rounded-[20px] bg-raised transition-transform duration-500 ease-[var(--spring)] group-hover:-rotate-2 group-hover:scale-105";
+  "relative block aspect-[2/3] overflow-hidden rounded-md bg-raised";
 
 function Poster({ film }: { film: MovieCard }) {
   return (
@@ -104,7 +104,7 @@ export default function LibraryShelf({
               </button>
               <button
                 aria-label={`Xoá ${film.name} khỏi lịch sử`}
-                className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/80 text-white"
+                className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md bg-black/80 text-white"
                 onClick={() => forgetWatched(film)}
               >
                 <X size={14} />

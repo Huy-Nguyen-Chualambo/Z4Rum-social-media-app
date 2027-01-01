@@ -1,17 +1,17 @@
 "use client";
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Info, TriangleAlert } from "lucide-react";
-import { snappy } from "./motion";
+import { Check, Info, AlertTriangle } from "@/lib/ui/icons";
+import { quick } from "./motion";
 
 type Toast = { id: number; message: string; type: "success" | "error" | "info" };
 type Push = (message: string, type?: Toast["type"]) => void;
 
 const ToastCtx = createContext<{ push: Push } | null>(null);
 const look = {
-  success: { icon: Check, color: "bg-mint" },
-  error: { icon: TriangleAlert, color: "bg-danger" },
-  info: { icon: Info, color: "bg-sky" },
+  success: { icon: Check, color: "text-sky" },
+  error: { icon: AlertTriangle, color: "text-danger" },
+  info: { icon: Info, color: "text-muted" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -35,13 +35,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <motion.div
                 key={toast.id}
                 layout
-                initial={{ opacity: 0, y: -28, scale: 0.8 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.15 } }}
-                transition={snappy}
-                className="flex max-w-md items-center gap-3 rounded-[22px] border border-line bg-raised py-2 pl-2 pr-5 text-sm font-semibold text-fg shadow-xl shadow-black/40"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                transition={quick}
+                className="flex max-w-md items-center gap-3 rounded-md border border-line-strong bg-raised px-4 py-3 text-sm text-fg"
               >
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink ${color}`}><Icon size={17} strokeWidth={2.75} /></span>
+                <Icon size={20} className={`shrink-0 ${color}`} />
                 {toast.message}
               </motion.div>
             );

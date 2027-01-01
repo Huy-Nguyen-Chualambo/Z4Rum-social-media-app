@@ -1,7 +1,7 @@
 "use client";
 import { use, useCallback, useState } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/lib/ui/icons";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useToast } from "@/lib/ui/toast";
@@ -56,8 +56,8 @@ export default function RegisterPage({
   }, [push]);
 
   return (
-    <div className="bubble bubble-in bg-surface p-5 sm:p-7">
-      <h1 className="mb-5 font-display text-3xl">Tạo tài khoản</h1>
+    <div>
+      <h1 className="mb-5 text-[28px] font-bold">Tạo tài khoản</h1>
       <form
         className="space-y-3"
         onSubmit={async (e) => {
@@ -93,22 +93,22 @@ export default function RegisterPage({
           }
         }}
       >
-        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" placeholder="Tên người dùng" aria-label="Tên người dùng" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" placeholder="Email" aria-label="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <input className="h-13 w-full rounded-[18px] bg-raised px-4 outline-none placeholder:text-faint focus:ring-2 focus:ring-sky" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+        <input className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 outline-none placeholder:text-faint focus:border-sky focus:ring-1 focus:ring-sky" placeholder="Tên người dùng" aria-label="Tên người dùng" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+        <input className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 outline-none placeholder:text-faint focus:border-sky focus:ring-1 focus:ring-sky" placeholder="Email" aria-label="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 outline-none placeholder:text-faint focus:border-sky focus:ring-1 focus:ring-sky" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="h-13 w-full rounded-md border border-line-strong bg-transparent px-4 outline-none placeholder:text-faint focus:border-sky focus:ring-1 focus:ring-sky" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
         <fieldset>
           <legend className="sr-only">Giới tính</legend>
           <div className="grid grid-cols-2 gap-2">
             {([["male", "Nam"], ["female", "Nữ"]] as const).map(([value, name]) => (
-              <label key={value} className={`flex h-12 cursor-pointer items-center justify-center rounded-[18px] text-sm font-bold has-focus-visible:ring-2 has-focus-visible:ring-sky ${gender === value ? "bg-sky text-ink" : "bg-raised"}`}>
+              <label key={value} className={`flex h-12 cursor-pointer items-center justify-center rounded-md text-sm font-bold has-focus-visible:ring-2 has-focus-visible:ring-brand ${gender === value ? "bg-brand text-white" : "bg-raised"}`}>
                 <input type="radio" name="gender" checked={gender === value} onChange={() => setGender(value)} className="sr-only" />{name}
               </label>
             ))}
           </div>
         </fieldset>
-        {error && <p role="alert" className="message-in rounded-[16px] bg-danger-bg px-4 py-3 text-sm font-semibold text-danger">{error}</p>}
-        <button type="submit" disabled={isLoading} className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-brand font-extrabold text-white hover:bg-brand-strong disabled:opacity-70">
+        {error && <p role="alert" className="message-in rounded-md bg-danger-bg px-4 py-3 text-sm font-semibold text-danger">{error}</p>}
+        <button type="submit" disabled={isLoading} className="flex h-13 w-full items-center justify-center gap-2 rounded-md bg-brand font-bold text-white hover:bg-brand-strong disabled:opacity-70">
           {isLoading && <Loader2 size={18} className="animate-spin" />}{isLoading ? "Đang tạo tài khoản…" : "Đăng ký"}
         </button>
       </form>

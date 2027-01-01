@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles, Upload } from "lucide-react";
+import { Loader2, Upload } from "@/lib/ui/icons";
 import { z4chatAi, z4chatApi, type StoryInput } from "@/lib/api/z4chatApi";
 import { uploadImage } from "@/lib/utils/cloudinary";
 import { useToast } from "@/lib/ui/toast";
@@ -138,9 +138,8 @@ export default function StoryForm({
         </>
       }
     >
-      <div className="mb-6 bg-violet/10 rounded-[22px] p-4">
+      <div className="mb-6 rounded-md border border-line p-4">
         <div className="flex items-center gap-2 mb-2.5">
-          <Sparkles size={16} className="text-sky" />
           <span className="text-fg text-sm font-bold">Tạo nhanh bằng AI</span>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -162,7 +161,7 @@ export default function StoryForm({
       </div>
 
       <div className="flex items-center gap-4 mb-5">
-        <StoryCover src={form.coverUrl} className="h-20 w-[120px] shrink-0 rounded-[18px]" />
+        <StoryCover src={form.coverUrl} className="h-20 w-[120px] shrink-0 rounded-md" />
         <div className="min-w-0 flex-1">
           <input type="file" id="z4-cover" accept="image/*" className="hidden" onChange={handleCover} />
           <GhostButton
